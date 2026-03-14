@@ -275,7 +275,6 @@ dependencies = [
  "config",
  "dotenv",
  "jsonwebtoken",
- "regex",
  "reqwest",
  "sea-orm",
  "sea-orm-migration",

@@ -2,7 +2,10 @@
 
 /**
  * ConversationResponse Hook - 播放提示音（跨平台版本）
- * 功能：对话完成时播放提示音提醒用户
+ * 功能：在以下情况播放提示音提醒用户
+ * 1. Claude 请求用户输入/选择时
+ * 2. 会话完成时
+ * 3. 对话完成时
  */
 
 const { exec } = require("child_process");
@@ -16,7 +19,7 @@ let inputTimer = setTimeout(() => {
   }
 }, 100);
 
-// 从 stdin 读取输入（钩子系统可能会提供数据）
+// 从 stdin 读取输入（钩子系统提供的 JSON 数据）
 let inputData = "";
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => {
@@ -26,8 +29,30 @@ process.stdin.on("data", (chunk) => {
 
 process.stdin.on("end", () => {
   clearTimeout(inputTimer);
-  // 不需要处理输入数据，直接播放声音
-  playNotificationSound();
+
+  try {
+    // 解析输入数据
+    const data = inputData.trim() ? JSON.parse(inputData) : {};
+
+    // 检查是否应该播放声音的情况
+    const shouldPlaySound =
+      // 情况1: Claude 请求用户输入或选择 (存在 ask_user_question)
+      (data.ask_user_question || data.requires_user_input) ||
+      // 情况2: 会话或对话完成 (conversation_complete 字段为 true)
+      (data.conversation_complete === true || data.response_complete === true || data.done === true) ||
+      // 情况3: 没有任何特定标记但有内容（默认在对话结束时播放）
+      (!data.ask_user_question && inputData.trim().length > 0);
+
+    if (shouldPlaySound) {
+      playNotificationSound();
+    } else {
+      // 不需要播放声音，直接退出
+      process.exit(0);
+    }
+  } catch (error) {
+    // JSON 解析失败，默认播放声音（向后兼容）
+    playNotificationSound();
+  }
 });
 
 function playNotificationSound() {

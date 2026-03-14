@@ -36,22 +36,22 @@ const instructions = `
 **示例：**
 
 ✅ 正确：
-```rust
+\`\`\`rust
 // 用户实体结构体
 pub struct User {
     id: Uuid,      // 用户唯一标识
     name: String,  // 用户姓名
 }
-```
+\`\`\`
 
 ❌ 错误：
-```rust
+\`\`\`rust
 // User entity struct
 pub struct User {
     id: Uuid,
     name: String,
 }
-```
+\`\`\`
 
 **对话示例：**
 
