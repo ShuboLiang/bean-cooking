@@ -6,7 +6,13 @@ pub struct Email(String);
 
 impl Email {
     pub fn new(email: String) -> Result<Self> {
-        if email.contains('@') && email.contains('.') {
+        // Basic email validation using regex pattern
+        // Pattern checks for: local@domain.tld format
+        let email_regex = regex::Regex::new(
+            r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+        ).map_err(|_| DomainError::Validation("Invalid email regex pattern".to_string()))?;
+
+        if email_regex.is_match(&email) {
             Ok(Email(email))
         } else {
             Err(DomainError::Validation("Invalid email format".to_string()))

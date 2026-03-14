@@ -37,15 +37,17 @@ impl User {
     }
 
     pub fn add_to_pantry(&mut self, item: PantryItem) -> Result<UserEvent> {
+        let ingredient_id = item.ingredient_id;
+
         // Check if ingredient already exists in pantry
-        if let Some(existing) = self.pantry.iter_mut().find(|p| p.ingredient_id == item.ingredient_id) {
+        if let Some(existing) = self.pantry.iter_mut().find(|p| p.ingredient_id == ingredient_id) {
             existing.amount += item.amount;
         } else {
             self.pantry.push(item);
         }
         Ok(UserEvent::IngredientAddedToPantry {
             user_id: self.id,
-            ingredient_id: self.pantry.last().unwrap().ingredient_id,
+            ingredient_id,
         })
     }
 
@@ -73,9 +75,5 @@ impl User {
         } else {
             Err(DomainError::NotFound("Recipe not in favorites".to_string()))
         }
-    }
-
-    pub fn verify_password(&self, password: &str) -> bool {
-        bcrypt::verify(password, &self.password_hash).unwrap_or(false)
     }
 }
