@@ -1,5 +1,15 @@
 use thiserror::Error;
 
+/// Domain-level error types
+///
+/// This enum represents all possible error conditions that can occur
+/// within the domain layer. Each variant corresponds to a specific
+/// category of error with semantic meaning.
+///
+/// # Authorization vs Authentication
+///
+/// - Use `Unauthorized` when authentication credentials are missing or invalid
+/// - Use `Forbidden` when credentials are valid but insufficient for the requested operation
 #[derive(Error, Debug)]
 pub enum DomainError {
     #[error("Validation error: {0}")]
