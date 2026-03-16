@@ -31,6 +31,10 @@ pub enum DomainError {
 
     #[error("Invalid input: {0}")]
     InvalidInput(String),
+
+    /// Database error - for wrapping database-related failures
+    #[error("Database error: {0}")]
+    Database(String),
 }
 
 pub type Result<T> = std::result::Result<T, DomainError>;

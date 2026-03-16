@@ -20,49 +20,53 @@ impl Email {
     /// - Domain must have at least one dot
     /// - TLD must be at least 2 characters
     pub fn new(email: String) -> Result<Self> {
-        // Basic email validation using standard library only
-        // Domain layer must have ZERO external dependencies
+        // 基础邮箱验证，仅使用标准库
+        // 域层必须零外部依赖
 
-        // Check for whitespace first (catches spaces, tabs, newlines)
+        // 首先检查空格（包括空格、制表符、换行符）
         if email.contains(char::is_whitespace) {
-            return Err(DomainError::Validation("Invalid email format".to_string()));
+            return Err(DomainError::Validation("邮箱地址不能包含空格".to_string()));
         }
 
-        // Must contain exactly one @
+        // 必须恰好包含一个 @ 符号
         let at_count = email.matches('@').count();
         if at_count != 1 {
-            return Err(DomainError::Validation("Invalid email format".to_string()));
+            return Err(DomainError::Validation("邮箱地址必须包含恰好一个 @ 符号".to_string()));
         }
 
         let parts: Vec<&str> = email.split('@').collect();
 
-        // Local part must not be empty
+        // 本地部分不能为空
         let local = parts[0];
         if local.is_empty() {
-            return Err(DomainError::Validation("Invalid email format".to_string()));
+            return Err(DomainError::Validation("邮箱地址的本地部分不能为空（@ 符号前）".to_string()));
         }
 
-        // Domain must exist and have at least one dot
+        // 域名必须存在且至少包含一个点
         let domain = parts[1];
-        if domain.is_empty() || !domain.contains('.') {
-            return Err(DomainError::Validation("Invalid email format".to_string()));
+        if domain.is_empty() {
+            return Err(DomainError::Validation("邮箱地址的域名部分不能为空（@ 符号后）".to_string()));
         }
 
-        // Domain must have valid structure (e.g., example.com)
+        if !domain.contains('.') {
+            return Err(DomainError::Validation("邮箱地址的域名必须包含至少一个点号（例如：example.com）".to_string()));
+        }
+
+        // 域名必须有有效结构（例如：example.com）
         let domain_parts: Vec<&str> = domain.split('.').collect();
         if domain_parts.len() < 2 {
-            return Err(DomainError::Validation("Invalid email format".to_string()));
+            return Err(DomainError::Validation("邮箱地址的域名格式无效".to_string()));
         }
 
-        // TLD must be at least 2 characters
+        // 顶级域名必须至少为 2 个字符
         let tld = domain_parts.last().unwrap();
         if tld.len() < 2 {
-            return Err(DomainError::Validation("Invalid email format".to_string()));
+            return Err(DomainError::Validation("邮箱地址的顶级域名必须至少包含 2 个字符".to_string()));
         }
 
-        // Each domain part must not be empty
+        // 每个域名部分不能为空
         if domain_parts.iter().any(|part| part.is_empty()) {
-            return Err(DomainError::Validation("Invalid email format".to_string()));
+            return Err(DomainError::Validation("邮箱地址的域名部分不能包含连续的点号或以点号开头/结尾".to_string()));
         }
 
         Ok(Email(email))
