@@ -1,5 +1,11 @@
 -- migrations/002_add_user_isolation_to_ingredients.down.sql
 --
+-- ⚠️  WARNING: This migration will DELETE USER ISOLATION DATA ⚠️
+-- Running this rollback will:
+-- - Remove all ingredient ownership (created_by column)
+-- - Remove all visibility settings (is_public column)
+-- This data cannot be recovered unless you have a backup.
+--
 -- DOWN migration to rollback user isolation changes
 -- This reverses the UP migration by removing constraints, indexes, and columns
 

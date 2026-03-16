@@ -14,6 +14,10 @@ pub enum DomainError {
     #[error("Unauthorized access")]
     Unauthorized,
 
+    /// 权限错误 - 用户无权访问此资源
+    #[error("无权访问: {0}")]
+    Forbidden(String),
+
     #[error("Invalid input: {0}")]
     InvalidInput(String),
 }
