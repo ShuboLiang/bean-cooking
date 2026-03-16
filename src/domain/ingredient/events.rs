@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use crate::domain::ingredient::entity::Ingredient;
 
 /// 食材领域事件
 #[derive(Debug, Clone, Serialize, Deserialize)]
