@@ -40,6 +40,10 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 config = "0.14"
 dotenv = "0.15"
 
+# OpenAPI / Swagger
+utoipa = "5"
+utoipa-swagger-ui = { version = "8", features = ["axum", "reqwest"] }
+
 [dev-dependencies]
 tower-test = "0.4"
 axum-test = "15.0"
