@@ -53,11 +53,22 @@ impl JwtConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serial_test::serial;
 
     #[test]
+    #[serial]
     fn test_jwt_config_from_env_success() {
+        // 清除可能存在的环境变量
+        env::remove_var("JWT_SECRET");
+        env::remove_var("JWT_EXPIRATION_HOURS");
+
+        // 设置测试环境变量
         env::set_var("JWT_SECRET", "test_secret_key_that_is_at_least_32_characters_long");
         env::set_var("JWT_EXPIRATION_HOURS", "12");
+
+        // 验证环境变量已设置
+        assert_eq!(env::var("JWT_SECRET").unwrap(), "test_secret_key_that_is_at_least_32_characters_long");
+        assert_eq!(env::var("JWT_EXPIRATION_HOURS").unwrap(), "12");
 
         let config = JwtConfig::from_env().unwrap();
 
@@ -72,8 +83,10 @@ mod tests {
     }
 
     #[test]
+    #[serial]
     fn test_jwt_config_missing_secret() {
         env::remove_var("JWT_SECRET");
+        env::remove_var("JWT_EXPIRATION_HOURS");
 
         let result = JwtConfig::from_env();
         assert!(result.is_err());
@@ -81,7 +94,12 @@ mod tests {
     }
 
     #[test]
+    #[serial]
     fn test_jwt_config_secret_too_short() {
+        // 清除可能存在的环境变量
+        env::remove_var("JWT_SECRET");
+        env::remove_var("JWT_EXPIRATION_HOURS");
+
         env::set_var("JWT_SECRET", "short");
 
         let result = JwtConfig::from_env();
@@ -89,16 +107,23 @@ mod tests {
         assert!(result.unwrap_err().contains("at least 32 characters"));
 
         env::remove_var("JWT_SECRET");
+        env::remove_var("JWT_EXPIRATION_HOURS");
     }
 
     #[test]
+    #[serial]
     fn test_jwt_config_default_expiration() {
+        // 清除可能存在的环境变量
+        env::remove_var("JWT_SECRET");
+        env::remove_var("JWT_EXPIRATION_HOURS");
+
         env::set_var("JWT_SECRET", "test_secret_key_that_is_at_least_32_characters_long");
 
         let config = JwtConfig::from_env().unwrap();
         assert_eq!(config.expiration, Duration::from_secs(24 * 3600));
 
         env::remove_var("JWT_SECRET");
+        env::remove_var("JWT_EXPIRATION_HOURS");
     }
 
     #[test]

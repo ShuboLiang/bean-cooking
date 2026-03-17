@@ -49,6 +49,7 @@ src/
 ### Task 1: 创建响应类型模块
 
 **文件:**
+
 - Create: `src/infrastructure/http/responses/mod.rs`
 - Create: `src/infrastructure/http/responses/types.rs`
 - Test: `tests/infrastructure/http/responses_test.rs`
@@ -88,6 +89,7 @@ fn test_error_response_serialization() {
 ```bash
 cargo test responses_test
 ```
+
 预期: 编译失败,模块不存在
 
 - [ ] **Step 3: 实现响应类型**
@@ -266,6 +268,7 @@ pub use types::{
 ```bash
 cargo test responses_test
 ```
+
 预期: 所有测试通过
 
 - [ ] **Step 5: 提交代码**
@@ -285,6 +288,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task 2: 创建请求DTO模块
 
 **文件:**
+
 - Create: `src/infrastructure/http/requests/mod.rs`
 - Create: `src/infrastructure/http/requests/types.rs`
 - Test: `tests/infrastructure/http/requests_test.rs`
@@ -325,6 +329,7 @@ fn test_valid_register_request() {
 ```bash
 cargo test requests_test
 ```
+
 预期: 编译失败,模块不存在
 
 - [ ] **Step 3: 实现请求DTO**
@@ -493,6 +498,7 @@ pub use types::*;
 ```bash
 cargo test requests_test
 ```
+
 预期: 所有测试通过
 
 - [ ] **Step 5: 提交代码**
@@ -511,6 +517,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task 3: 实现JWT认证中间件
 
 **文件:**
+
 - Create: `src/infrastructure/http/middleware/mod.rs`
 - Create: `src/infrastructure/http/middleware/auth.rs`
 - Test: `tests/infrastructure/http/middleware/auth_test.rs`
@@ -575,6 +582,7 @@ async fn test_missing_token_returns_401() {
 ```bash
 cargo test auth_test
 ```
+
 预期: 编译失败,中间件不存在
 
 - [ ] **Step 3: 实现JWT认证中间件**
@@ -696,6 +704,7 @@ pub use auth::{jwt_auth, generate_token, generate_refresh_token, Claims};
 ```bash
 cargo test auth_test
 ```
+
 预期: 所有测试通过
 
 - [ ] **Step 5: 提交代码**
@@ -719,6 +728,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task 4: 实现认证用例
 
 **文件:**
+
 - Create: `src/application/use_cases/auth.rs`
 - Test: `tests/application/use_cases/auth_test.rs`
 
@@ -754,6 +764,7 @@ async fn test_login_with_invalid_credentials_fails() {
 ```bash
 cargo test auth_use_case_test
 ```
+
 预期: 编译失败,用例不存在
 
 - [ ] **Step 3: 实现认证用例**
@@ -886,6 +897,7 @@ pub async fn refresh_token<R: UserRepository>(
 ```bash
 cargo test auth_use_case_test
 ```
+
 预期: 所有测试通过
 
 - [ ] **Step 5: 提交代码**
@@ -909,6 +921,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task 5: 实现认证路由
 
 **文件:**
+
 - Create: `src/infrastructure/http/routes/mod.rs`
 - Create: `src/infrastructure/http/routes/auth.rs`
 - Test: `tests/infrastructure/http/routes/auth_test.rs`
@@ -946,6 +959,7 @@ async fn test_invalid_credentials_returns_401() {
 ```bash
 cargo test auth_route_test
 ```
+
 预期: 编译失败,路由不存在
 
 - [ ] **Step 3: 实现认证路由**
@@ -1130,6 +1144,7 @@ pub use auth::create_auth_routes;
 ```bash
 cargo test auth_route_test
 ```
+
 预期: 所有测试通过
 
 - [ ] **Step 5: 提交代码**
@@ -1150,6 +1165,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task 6: 实现用户管理路由
 
 **文件:**
+
 - Create: `src/infrastructure/http/routes/users.rs`
 - Test: `tests/infrastructure/http/routes/users_test.rs`
 
@@ -1176,6 +1192,7 @@ async fn test_get_current_user_requires_auth() {
 ```bash
 cargo test user_route_test
 ```
+
 预期: 编译失败,路由不存在
 
 - [ ] **Step 3: 实现用户管理路由**
@@ -1248,6 +1265,7 @@ async fn update_current_user<R: UserRepository>(
 ```bash
 cargo test user_route_test
 ```
+
 预期: 所有测试通过
 
 - [ ] **Step 5: 提交代码**
@@ -1271,6 +1289,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task 7: 实现用户管理用例
 
 **文件:**
+
 - Create: `src/application/use_cases/user_management.rs`
 - Test: `tests/application/use_cases/user_management_test.rs`
 
@@ -1291,6 +1310,7 @@ async fn test_add_item_to_pantry() {
 ```bash
 cargo test user_management_test
 ```
+
 预期: 编译失败,用例不存在
 
 - [ ] **Step 3: 实现用户管理用例**
@@ -1331,6 +1351,7 @@ pub async fn add_pantry_item<R: UserRepository>(
 ```bash
 cargo test user_management_test
 ```
+
 预期: 所有测试通过
 
 - [ ] **Step 5: 提交代码**
@@ -1353,6 +1374,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task 8: 实现集成测试
 
 **文件:**
+
 - Create: `tests/integration/api_integration_test.rs`
 
 - [ ] **Step 1: 编写集成测试**
@@ -1390,6 +1412,7 @@ async fn test_authenticated_request_flow() {
 ```bash
 cargo test --test integration
 ```
+
 预期: 所有集成测试通过
 
 - [ ] **Step 4: 提交代码**
@@ -1408,6 +1431,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task 9: 更新主入口文件
 
 **文件:**
+
 - Modify: `src/main.rs`
 
 - [ ] **Step 1: 编写main.rs测试**
@@ -1425,6 +1449,7 @@ fn test_main_compiles() {
 ```bash
 cargo test main_test
 ```
+
 预期: 测试通过(编译检查)
 
 - [ ] **Step 3: 实现main.rs路由注册**
@@ -1497,6 +1522,7 @@ async fn health_check() -> impl IntoResponse {
 cargo test main_test
 cargo run
 ```
+
 预期: 服务器启动成功,健康检查返回200
 
 - [ ] **Step 5: 提交代码**
@@ -1516,6 +1542,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task 10: 更新Cargo.toml
 
 **文件:**
+
 - Modify: `Cargo.toml`
 
 - [ ] **Step 1: 添加validator依赖**
@@ -1531,6 +1558,7 @@ validator = { version = "0.16", features = ["derive"] }
 ```bash
 cargo check
 ```
+
 预期: 依赖解析成功
 
 - [ ] **Step 3: 提交代码**
@@ -1550,6 +1578,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ## 计划完成总结
 
 **✅ 已完成的所有Chunks:**
+
 - Chunk 1: HTTP基础设施层 (响应、请求、中间件)
 - Chunk 2: Application用例层 (认证用例)
 - Chunk 3: HTTP路由层 (认证路由、用户路由)
@@ -1557,12 +1586,14 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 - Chunk 5: 集成测试和部署准备
 
 **📊 统计信息:**
+
 - 总任务数: 10个
 - 总步骤数: ~50个详细步骤
 - 涵盖文件: ~15个新文件
 - 测试覆盖: 单元测试 + 集成测试
 
 **🎯 计划特点:**
+
 - ✅ TDD方法 (每个功能先写测试)
 - ✅ Bite-sized任务 (每个步骤2-5分钟)
 - ✅ 完整代码示例 (不是描述,而是可运行的代码)
@@ -1571,6 +1602,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 - ✅ 安全考虑 (JWT认证、密码加密、输入验证)
 
 **⚠️ 待实现的路由(可按需添加):**
+
 - 食材路由 (ingredients.rs)
 - 食谱路由 (recipes.rs)
 - 推荐路由 (recommendations.rs)
@@ -1582,6 +1614,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ## 执行指南
 
 ### 快速启动
+
 ```bash
 # 克隆仓库
 git clone <repository-url>
@@ -1602,6 +1635,7 @@ cargo run
 ```
 
 ### API测试
+
 ```bash
 # 健康检查
 curl http://localhost:3000/health
