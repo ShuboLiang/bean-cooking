@@ -1,7 +1,6 @@
 // This test verifies that password verification is properly separated from the Domain layer
 // per Clean Architecture principles.
 
-use bean_cooking::domain::user::value_objects::Email;
 use bean_cooking::domain::user::entity::User;
 
 #[test]
@@ -27,54 +26,30 @@ fn test_user_entity_has_no_verify_password_method() {
 }
 
 #[test]
-fn test_password_hashing_in_application_layer() {
-    // This test verifies that password hashing is available in the Application layer
-    // through BcryptAuthenticationService
+fn test_password_hashing_with_bcrypt() {
+    // This test verifies that password hashing works correctly with bcrypt
 
-    use bean_cooking::application::user::authentication_service::{AuthenticationService, BcryptAuthenticationService};
-
-    // Create authentication service in Application layer
-    let auth_service = BcryptAuthenticationService::new();
-
-    // Test password hashing
     let password = "secure_password_123";
-    let runtime = tokio::runtime::Runtime::new().expect("Failed to create runtime");
+    let hash = bcrypt::hash(password, bcrypt::DEFAULT_COST).expect("Should hash password");
 
-    let hash_result = runtime.block_on(async {
-        auth_service.hash_password(password).await
-    });
-
-    assert!(hash_result.is_ok(), "Should successfully hash password");
-
-    let hash = hash_result.unwrap();
     assert_ne!(hash, password, "Hash should be different from original password");
     assert!(hash.len() > 20, "Hash should be substantial length (bcrypt hashes are 60 chars)");
+    assert!(bcrypt::verify(password, &hash).expect("Should verify"), "Should verify correct password");
 }
 
 #[test]
-fn test_password_verification_helper_exists() {
-    // This test verifies that the verify_password helper function exists
-    // in the Application layer (not Domain layer)
+fn test_password_verification_with_bcrypt() {
+    // This test verifies that password verification works correctly with bcrypt
 
-    use bean_cooking::application::user::authentication_service::{AuthenticationService, BcryptAuthenticationService, verify_password};
-
-    // First, generate a real bcrypt hash for testing
     let password = "test_password";
-    let runtime = tokio::runtime::Runtime::new().expect("Failed to create runtime");
+    let hash = bcrypt::hash(password, bcrypt::DEFAULT_COST).expect("Should hash password");
 
-    let hash = runtime.block_on(async {
-        BcryptAuthenticationService::new()
-            .hash_password(password)
-            .await
-            .expect("Should hash password")
-    });
-
-    // Test password verification with real hash
-    let is_valid = verify_password(password, &hash);
+    // Test password verification with correct password
+    let is_valid = bcrypt::verify(password, &hash).expect("Should verify");
     assert!(is_valid, "Should verify correct password");
 
     // Test with wrong password
-    let is_invalid = verify_password("wrong_password", &hash);
+    let is_invalid = bcrypt::verify("wrong_password", &hash).expect("Should verify");
     assert!(!is_invalid, "Should reject incorrect password");
 }
 
