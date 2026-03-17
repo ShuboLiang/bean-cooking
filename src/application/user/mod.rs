@@ -1,5 +1,4 @@
 mod commands;
-mod password;
 mod register_user;
 mod login_user;
 
