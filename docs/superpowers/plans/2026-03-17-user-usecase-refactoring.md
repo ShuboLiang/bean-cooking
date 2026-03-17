@@ -32,7 +32,7 @@ src/application/user/
 
 - Create: `src/application/user/commands.rs`
 
-- [ ] **Step 1: 创建 commands.rs 文件**
+- [x] **Step 1: 创建 commands.rs 文件**
 
 ```rust
 use serde::Deserialize;
@@ -53,7 +53,7 @@ pub struct LoginUserCommand {
 }
 ```
 
-- [ ] **Step 2: 验证编译**
+- [x] **Step 2: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
@@ -66,7 +66,7 @@ Expected: 编译通过
 
 - Create: `src/application/user/password.rs`
 
-- [ ] **Step 1: 创建 password.rs 文件**
+- [x] **Step 1: 创建 password.rs 文件**
 
 ```rust
 use uuid::Uuid;
@@ -114,12 +114,12 @@ pub fn generate_jwt_token(user_id: &Uuid, jwt_secret: &str) -> Result<String> {
 }
 ```
 
-- [ ] **Step 2: 验证编译**
+- [x] **Step 2: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
 
-- [ ] **Step 3: 提交**
+- [x] **Step 3: 提交**
 
 ```bash
 git add src/application/user/commands.rs src/application/user/password.rs
@@ -136,7 +136,7 @@ git commit -m "feat(user): 添加 commands 和 password 模块"
 
 - Create: `src/application/user/register_user.rs`
 
-- [ ] **Step 1: 创建 register_user.rs 文件**
+- [x] **Step 1: 创建 register_user.rs 文件**
 
 ```rust
 use crate::application::user::commands::RegisterUserCommand;
@@ -198,7 +198,7 @@ impl<R: UserRepository> RegisterUserUseCase<R> {
 }
 ```
 
-- [ ] **Step 2: 验证编译**
+- [x] **Step 2: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
@@ -211,7 +211,7 @@ Expected: 编译通过
 
 - Create: `src/application/user/login_user.rs`
 
-- [ ] **Step 1: 创建 login_user.rs 文件**
+- [x] **Step 1: 创建 login_user.rs 文件**
 
 ```rust
 use crate::application::user::commands::LoginUserCommand;
@@ -254,12 +254,12 @@ impl<R: UserRepository> LoginUserUseCase<R> {
 }
 ```
 
-- [ ] **Step 2: 验证编译**
+- [x] **Step 2: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
 
-- [ ] **Step 3: 提交**
+- [x] **Step 3: 提交**
 
 ```bash
 git add src/application/user/register_user.rs src/application/user/login_user.rs
@@ -276,7 +276,7 @@ git commit -m "feat(user): 添加 RegisterUserUseCase 和 LoginUserUseCase"
 
 - Modify: `src/application/user/mod.rs`
 
-- [ ] **Step 1: 更新 mod.rs**
+- [x] **Step 1: 更新 mod.rs**
 
 ```rust
 mod commands;
@@ -289,7 +289,7 @@ pub use register_user::RegisterUserUseCase;
 pub use login_user::LoginUserUseCase;
 ```
 
-- [ ] **Step 2: 验证编译**
+- [x] **Step 2: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
@@ -302,23 +302,23 @@ Expected: 编译通过
 
 - Delete: `src/application/user/authentication_service.rs`
 
-- [ ] **Step 1: 删除 authentication_service.rs**
+- [x] **Step 1: 删除 authentication_service.rs**
 
 ```bash
 rm src/application/user/authentication_service.rs
 ```
 
-- [ ] **Step 2: 验证编译**
+- [x] **Step 2: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
 
-- [ ] **Step 3: 运行测试**
+- [x] **Step 3: 运行测试**
 
 Run: `cargo test`
 Expected: 所有测试通过
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 git add -A
