@@ -6,6 +6,7 @@ use axum::{
 };
 use serde::Deserialize;
 use std::sync::Arc;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::application::ingredient::{
@@ -25,15 +26,22 @@ use crate::domain::ingredient::{
 };
 use crate::domain::shared::errors::DomainError;
 use crate::infrastructure::http::auth_middleware::AuthenticatedUserId;
+use crate::infrastructure::persistence::IngredientRepositoryImpl;
 
-/// API error types with HTTP status codes
-#[derive(Debug)]
+/// API 错误响应
+#[derive(Debug, ToSchema)]
 pub enum ApiError {
+    /// 请求参数错误
     BadRequest(String),
+    /// 未认证
     Unauthorized(String),
+    /// 无权限
     Forbidden(String),
+    /// 资源未找到
     NotFound(String),
+    /// 资源冲突
     Conflict(String),
+    /// 服务器内部错误
     InternalError(String),
 }
 
@@ -70,31 +78,40 @@ impl IntoResponse for ApiError {
     }
 }
 
-/// Request DTO for creating an ingredient
-#[derive(Debug, Deserialize)]
+/// 创建食材请求
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateIngredientRequest {
+    /// 食材名称
     pub name: String,
+    /// 分类
     pub category: String,
+    /// 保质期（天）
     pub shelf_life_days: Option<u32>,
+    /// 营养信息
     pub nutrition_info: Option<NutritionInfoInput>,
 }
 
-/// Request DTO for updating an ingredient
-#[derive(Debug, Deserialize)]
+/// 更新食材请求
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateIngredientRequest {
+    /// 食材名称
     pub name: Option<String>,
+    /// 分类
     pub category: Option<String>,
+    /// 保质期（天）
     pub shelf_life_days: Option<u32>,
+    /// 营养信息
     pub nutrition_info: Option<NutritionInfoInput>,
 }
 
-/// Request DTO for toggling visibility
-#[derive(Debug, Deserialize)]
+/// 切换可见性请求
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct ToggleVisibilityRequest {
+    /// 是否公开
     pub is_public: bool,
 }
 
-/// Ingredient API handler
+/// 食材 API Handler
 pub struct IngredientHandler<R: IngredientRepository + Clone> {
     create_use_case: CreateIngredientUseCase<R>,
     update_use_case: UpdateIngredientUseCase<R>,
@@ -119,10 +136,10 @@ impl<R: IngredientRepository + Clone> IngredientHandler<R> {
         }
     }
 
-    /// POST /ingredients - Create a new ingredient
+    /// POST /ingredients - 创建新食材
     pub async fn create_ingredient(
         AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<IngredientHandler<R>>>,
+        State(handler): State<Arc<Self>>,
         Json(req): Json<CreateIngredientRequest>,
     ) -> Result<Json<Ingredient>, ApiError> {
         let user_id = Uuid::parse_str(&user_id_str)
@@ -140,10 +157,10 @@ impl<R: IngredientRepository + Clone> IngredientHandler<R> {
         Ok(Json(ingredient))
     }
 
-    /// PUT /ingredients/:id - Update an ingredient
+    /// PUT /ingredients/:id - 更新食材
     pub async fn update_ingredient(
         AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<IngredientHandler<R>>>,
+        State(handler): State<Arc<Self>>,
         Path(id): Path<Uuid>,
         Json(req): Json<UpdateIngredientRequest>,
     ) -> Result<Json<Ingredient>, ApiError> {
@@ -163,10 +180,10 @@ impl<R: IngredientRepository + Clone> IngredientHandler<R> {
         Ok(Json(ingredient))
     }
 
-    /// DELETE /ingredients/:id - Delete an ingredient
+    /// DELETE /ingredients/:id - 删除食材
     pub async fn delete_ingredient(
         AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<IngredientHandler<R>>>,
+        State(handler): State<Arc<Self>>,
         Path(id): Path<Uuid>,
     ) -> Result<StatusCode, ApiError> {
         let user_id = Uuid::parse_str(&user_id_str)
@@ -181,10 +198,10 @@ impl<R: IngredientRepository + Clone> IngredientHandler<R> {
         Ok(StatusCode::NO_CONTENT)
     }
 
-    /// PATCH /ingredients/:id/visibility - Toggle ingredient visibility
+    /// PATCH /ingredients/:id/visibility - 切换食材可见性
     pub async fn toggle_visibility(
         AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<IngredientHandler<R>>>,
+        State(handler): State<Arc<Self>>,
         Path(id): Path<Uuid>,
         Json(req): Json<ToggleVisibilityRequest>,
     ) -> Result<Json<Ingredient>, ApiError> {
@@ -201,10 +218,10 @@ impl<R: IngredientRepository + Clone> IngredientHandler<R> {
         Ok(Json(ingredient))
     }
 
-    /// GET /ingredients/:id - Get ingredient by ID
+    /// GET /ingredients/:id - 获取单个食材
     pub async fn get_ingredient(
         AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<IngredientHandler<R>>>,
+        State(handler): State<Arc<Self>>,
         Path(id): Path<Uuid>,
     ) -> Result<Json<Ingredient>, ApiError> {
         let user_id = Uuid::parse_str(&user_id_str)
@@ -221,10 +238,10 @@ impl<R: IngredientRepository + Clone> IngredientHandler<R> {
         Ok(Json(ingredient))
     }
 
-    /// GET /ingredients - List user's ingredients
+    /// GET /ingredients - 获取食材列表
     pub async fn list_ingredients(
         AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<IngredientHandler<R>>>,
+        State(handler): State<Arc<Self>>,
     ) -> Result<Json<Vec<Ingredient>>, ApiError> {
         let user_id = Uuid::parse_str(&user_id_str)
             .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;

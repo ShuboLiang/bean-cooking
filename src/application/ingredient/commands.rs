@@ -1,4 +1,5 @@
 use serde::Deserialize;
+use utoipa::ToSchema;
 use uuid::Uuid;
 
 /// 创建食材命令
@@ -48,11 +49,16 @@ pub struct QuickCreateAndAddToPantryCommand {
 }
 
 // 辅助类型
-#[derive(Debug, Deserialize)]
+/// 营养信息输入
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct NutritionInfoInput {
+    /// 每100克热量（千卡）
     pub calories_per_100g: Option<f32>,
+    /// 蛋白质（克）
     pub protein: Option<f32>,
+    /// 脂肪（克）
     pub fat: Option<f32>,
+    /// 碳水化合物（克）
     pub carbohydrates: Option<f32>,
 }
 
