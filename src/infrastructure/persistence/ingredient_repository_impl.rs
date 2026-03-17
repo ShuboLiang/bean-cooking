@@ -1,17 +1,16 @@
 use async_trait::async_trait;
-use sea_orm::{DatabaseConnection, EntityTrait, QueryFilter, ColumnTrait, Order, EntityOrSelect};
+use sea_orm::DatabaseConnection;
 use uuid::Uuid;
-use chrono::{DateTime, Utc};
 
 use crate::domain::ingredient::{
     entity::Ingredient,
     repository::IngredientRepository,
-    value_objects::NutritionInfo,
 };
 use crate::domain::shared::errors::{DomainError, Result};
 
 // 临时使用数据库连接,后续会使用正确的 sea-orm entity
 pub struct IngredientRepositoryImpl {
+    #[allow(dead_code)]
     db: DatabaseConnection,
 }
 

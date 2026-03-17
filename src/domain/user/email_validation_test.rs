@@ -1,7 +1,6 @@
 #[cfg(test)]
 mod tests {
     use crate::domain::user::value_objects::Email;
-    use crate::domain::shared::errors::DomainError;
 
     #[test]
     fn test_valid_email_standard_format() {

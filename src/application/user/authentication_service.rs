@@ -1,7 +1,5 @@
 use async_trait::async_trait;
-use uuid::Uuid;
 use crate::domain::user::entity::User;
-use crate::domain::user::repository::UserRepository;
 use crate::domain::shared::errors::{DomainError, Result};
 
 #[async_trait]
@@ -20,7 +18,7 @@ impl BcryptAuthenticationService {
 
 #[async_trait]
 impl AuthenticationService for BcryptAuthenticationService {
-    async fn authenticate(&self, email: &str, password: &str) -> Result<User> {
+    async fn authenticate(&self, _email: &str, _password: &str) -> Result<User> {
         // This will be implemented when we have a UserRepository implementation
         // For now, we just define the interface
         unimplemented!("AuthenticationService::authenticate requires a UserRepository implementation")
