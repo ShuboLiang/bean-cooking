@@ -34,7 +34,7 @@ impl AppState {
 pub fn create_routes(state: AppState) -> Router {
     Router::new()
         // 健康检查
-        .route("/health", get(health_check))
+        .route("/health", get(|| async { "OK" }))
         // 用户认证
         .route("/api/auth/register", post(register_user))
         .route("/api/auth/login", post(login_user))
@@ -55,16 +55,12 @@ pub fn create_routes(state: AppState) -> Router {
 
 // Handler 函数（临时实现）
 
-async fn health_check() -> &'static str {
-    "OK"
-}
-
 async fn register_user() -> &'static str {
-    "Register endpoint - TODO"
+    "Register user - TODO"
 }
 
 async fn login_user() -> &'static str {
-    "Login endpoint - TODO"
+    "Login user - TODO"
 }
 
 async fn create_ingredient_handler() -> &'static str {

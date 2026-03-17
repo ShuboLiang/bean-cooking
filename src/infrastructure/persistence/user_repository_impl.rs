@@ -52,7 +52,79 @@ impl UserRepository for UserRepositoryImpl {
     async fn save(&self, user: &User) -> Result<()> {
         let active_model = Self::domain_to_db(user);
 
-        // 使用 insert 或 update，取决于是否已存在
+        active_model
+            .insert(&self.db)
+            .await
+            .map_err(|e| DomainError::Database(format!("保存用户失败: {}", e)))?;
+
+        Ok(())
+    }
+
+    async fn find_by_id(&self, id: Uuid) -> Result<Option<User>> {
+        let result = users::Entity::find_by_id(id)
+            .one(&self.db)
+            .await
+            .map_err(|e| DomainError::Database(format!("查询用户失败: {}", e)))?;
+
+        match result {
+            Some(model) => Ok(Some(Self::db_to_domain(model)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn find_by_email(&self, email: &str) -> Result<Option<User>> {
+        let result = users::Entity::find()
+            .filter(users::Column::Email.eq(email))
+            .one(&self.db)
+            .await
+            .map_err(|e| DomainError::Database(format!("查询用户失败: {}", e)))?;
+
+        match result {
+            Some(model) => Ok(Some(Self::db_to_domain(model)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn find_by_username(&self, username: &str) -> Result<Option<User>> {
+        let result = users::Entity::find()
+            .filter(users::Column::Username.eq(username))
+            .one(&self.db)
+            .await
+            .map_err(|e| DomainError::Database(format!("查询用户失败: {}", e)))?;
+
+        match result {
+            Some(model) => Ok(Some(Self::db_to_domain(model)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn exists_by_email(&self, email: &str) -> Result<bool> {
+        let result = users::Entity::find()
+            .filter(users::Column::Email.eq(email))
+            .one(&self.db)
+            .await
+            .map_err(|e| DomainError::Database(format!("查询用户失败: {}", e)))?;
+
+        Ok(result.is_some())
+    }
+
+    async fn exists_by_username(&self, username: &str) -> Result<bool> {
+        let result = users::Entity::find()
+            .filter(users::Column::Username.eq(username))
+            .one(&self.db)
+            .await
+            .map_err(|e| DomainError::Database(format!("查询用户失败: {}", e)))?;
+
+        Ok(result.is_some())
+    }
+
+}
+
+#[async_trait]
+impl UserRepository for UserRepositoryImpl {
+    async fn save(&self, user: &User) -> Result<()> {
+        let active_model = Self::domain_to_db(user);
+
         active_model
             .insert(&self.db)
             .await
