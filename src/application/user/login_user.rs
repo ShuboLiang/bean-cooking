@@ -1,18 +1,19 @@
 use crate::application::user::commands::LoginUserCommand;
-use crate::application::user::password::{verify_password, generate_jwt_token};
 use crate::domain::user::entity::User;
 use crate::domain::user::repository::UserRepository;
+use crate::domain::user::services::{PasswordHasher, TokenGenerator};
 use crate::domain::shared::errors::{DomainError, Result};
 
 /// 用户登录用例
-pub struct LoginUserUseCase<R: UserRepository> {
+pub struct LoginUserUseCase<R: UserRepository, H: PasswordHasher, T: TokenGenerator> {
     user_repo: R,
-    jwt_secret: String,
+    password_hasher: H,
+    token_generator: T,
 }
 
-impl<R: UserRepository> LoginUserUseCase<R> {
-    pub fn new(user_repo: R, jwt_secret: String) -> Self {
-        Self { user_repo, jwt_secret }
+impl<R: UserRepository, H: PasswordHasher, T: TokenGenerator> LoginUserUseCase<R, H, T> {
+    pub fn new(user_repo: R, password_hasher: H, token_generator: T) -> Self {
+        Self { user_repo, password_hasher, token_generator }
     }
 
     pub async fn execute(
@@ -26,12 +27,12 @@ impl<R: UserRepository> LoginUserUseCase<R> {
             .ok_or_else(|| DomainError::NotFound("用户不存在".to_string()))?;
 
         // 2. 验证密码
-        if !verify_password(&cmd.password, &user.password_hash) {
+        if !self.password_hasher.verify(&cmd.password, &user.password_hash) {
             return Err(DomainError::Unauthorized);
         }
 
         // 3. 生成 JWT token
-        let token = generate_jwt_token(&user.id, &self.jwt_secret)?;
+        let token = self.token_generator.generate(&user.id)?;
 
         Ok((user, token))
     }

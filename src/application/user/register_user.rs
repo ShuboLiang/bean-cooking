@@ -1,18 +1,19 @@
 use crate::application::user::commands::RegisterUserCommand;
-use crate::application::user::password::hash_password;
 use crate::domain::user::entity::User;
 use crate::domain::user::events::UserEvent;
 use crate::domain::user::repository::UserRepository;
+use crate::domain::user::services::PasswordHasher;
 use crate::domain::shared::errors::{DomainError, Result};
 
 /// 用户注册用例
-pub struct RegisterUserUseCase<R: UserRepository> {
+pub struct RegisterUserUseCase<R: UserRepository, H: PasswordHasher> {
     user_repo: R,
+    password_hasher: H,
 }
 
-impl<R: UserRepository> RegisterUserUseCase<R> {
-    pub fn new(user_repo: R) -> Self {
-        Self { user_repo }
+impl<R: UserRepository, H: PasswordHasher> RegisterUserUseCase<R, H> {
+    pub fn new(user_repo: R, password_hasher: H) -> Self {
+        Self { user_repo, password_hasher }
     }
 
     pub async fn execute(
@@ -39,7 +40,7 @@ impl<R: UserRepository> RegisterUserUseCase<R> {
         }
 
         // 3. 创建用户
-        let password_hash = hash_password(&cmd.password)?;
+        let password_hash = self.password_hasher.hash(&cmd.password)?;
         let (user, _event) = User::new(
             cmd.email,
             cmd.username,
