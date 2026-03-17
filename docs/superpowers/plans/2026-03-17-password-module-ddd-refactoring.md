@@ -41,7 +41,7 @@ src/
 - Create: `src/domain/user/services/password_hasher.rs`
 - Modify: `src/domain/user/mod.rs`
 
-- [ ] **Step 1: 创建 services/mod.rs**
+- [x] **Step 1: 创建 services/mod.rs**
 
 ```rust
 mod password_hasher;
@@ -49,7 +49,7 @@ mod password_hasher;
 pub use password_hasher::*;
 ```
 
-- [ ] **Step 2: 创建 password_hasher.rs - 定义 traits**
+- [x] **Step 2: 创建 password_hasher.rs - 定义 traits**
 
 ```rust
 use async_trait::async_trait;
@@ -74,7 +74,7 @@ pub trait TokenGenerator: Send + Sync {
 }
 ```
 
-- [ ] **Step 3: 更新 domain/user/mod.rs 添加 services 模块**
+- [x] **Step 3: 更新 domain/user/mod.rs 添加 services 模块**
 
 在 `src/domain/user/mod.rs` 中添加:
 
@@ -84,12 +84,12 @@ pub mod services;
 pub use services::*;
 ```
 
-- [ ] **Step 4: 验证编译**
+- [x] **Step 4: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/domain/user/services/
@@ -107,7 +107,7 @@ git commit -m "feat(domain): 添加 PasswordHasher 和 TokenGenerator traits"
 - Create: `src/infrastructure/crypto/bcrypt_jwt_adapter.rs`
 - Modify: `src/infrastructure/mod.rs`
 
-- [ ] **Step 1: 创建 crypto/mod.rs**
+- [x] **Step 1: 创建 crypto/mod.rs**
 
 ```rust
 mod bcrypt_jwt_adapter;
@@ -115,7 +115,7 @@ mod bcrypt_jwt_adapter;
 pub use bcrypt_jwt_adapter::*;
 ```
 
-- [ ] **Step 2: 创建 bcrypt_jwt_adapter.rs - 实现 traits**
+- [x] **Step 2: 创建 bcrypt_jwt_adapter.rs - 实现 traits**
 
 ```rust
 use uuid::Uuid;
@@ -176,7 +176,7 @@ impl TokenGenerator for BcryptJwtAdapter {
 }
 ```
 
-- [ ] **Step 3: 更新 infrastructure/mod.rs 添加 crypto 模块**
+- [x] **Step 3: 更新 infrastructure/mod.rs 添加 crypto 模块**
 
 在 `src/infrastructure/mod.rs` 中添加:
 
@@ -186,12 +186,12 @@ pub mod crypto;
 pub use crypto::*;
 ```
 
-- [ ] **Step 4: 验证编译**
+- [x] **Step 4: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add src/infrastructure/crypto/
@@ -207,7 +207,7 @@ git commit -m "feat(infra): 实现 BcryptJwtAdapter"
 **Files:**
 - Modify: `src/application/user/register_user.rs`
 
-- [ ] **Step 1: 更新 register_user.rs 使用泛型参数**
+- [x] **Step 1: 更新 register_user.rs 使用泛型参数**
 
 ```rust
 use crate::application::user::commands::RegisterUserCommand;
@@ -270,7 +270,7 @@ impl<R: UserRepository, H: PasswordHasher> RegisterUserUseCase<R, H> {
 }
 ```
 
-- [ ] **Step 2: 验证编译**
+- [x] **Step 2: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
@@ -282,7 +282,7 @@ Expected: 编译通过
 **Files:**
 - Modify: `src/application/user/login_user.rs`
 
-- [ ] **Step 1: 更新 login_user.rs 使用泛型参数**
+- [x] **Step 1: 更新 login_user.rs 使用泛型参数**
 
 ```rust
 use crate::application::user::commands::LoginUserCommand;
@@ -326,12 +326,12 @@ impl<R: UserRepository, H: PasswordHasher, T: TokenGenerator> LoginUserUseCase<R
 }
 ```
 
-- [ ] **Step 2: 验证编译**
+- [x] **Step 2: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
 
-- [ ] **Step 3: 提交**
+- [x] **Step 3: 提交**
 
 ```bash
 git add src/application/user/register_user.rs src/application/user/login_user.rs
@@ -348,13 +348,13 @@ git commit -m "refactor(app): 用例改用泛型依赖 PasswordHasher 和 TokenG
 - Delete: `src/application/user/password.rs`
 - Modify: `src/application/user/mod.rs`
 
-- [ ] **Step 1: 删除 application/user/password.rs**
+- [x] **Step 1: 删除 application/user/password.rs**
 
 ```bash
 rm src/application/user/password.rs
 ```
 
-- [ ] **Step 2: 更新 application/user/mod.rs 移除 password 模块**
+- [x] **Step 2: 更新 application/user/mod.rs 移除 password 模块**
 
 ```rust
 mod commands;
@@ -366,17 +366,17 @@ pub use register_user::RegisterUserUseCase;
 pub use login_user::LoginUserUseCase;
 ```
 
-- [ ] **Step 3: 验证编译**
+- [x] **Step 3: 验证编译**
 
 Run: `cargo check`
 Expected: 编译通过
 
-- [ ] **Step 4: 运行测试**
+- [x] **Step 4: 运行测试**
 
 Run: `cargo test`
 Expected: 所有测试通过
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 git add -A
