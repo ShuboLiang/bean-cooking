@@ -1,22 +1,33 @@
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
 use crate::domain::ingredient::value_objects::NutritionInfo;
 use crate::domain::shared::errors::Result;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// 食材实体
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct Ingredient {
+    /// 食材唯一标识
     pub id: Uuid,
+    /// 食材名称
     pub name: String,
+    /// 分类
     pub category: String,
+    /// 保质期（天）
     pub shelf_life_days: Option<u32>,
+    /// 营养信息
     pub nutrition_info: Option<NutritionInfo>,
-    pub created_by: Uuid,        // 新增: 创建者ID
-    pub is_public: bool,         // 新增: 是否公开
+    /// 创建者ID
+    pub created_by: Uuid,
+    /// 是否公开
+    pub is_public: bool,
+    /// 创建时间
     pub created_at: DateTime<Utc>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// 食材分类枚举
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub enum IngredientCategory {
     蔬菜,
     肉类,

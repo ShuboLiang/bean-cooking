@@ -1,11 +1,17 @@
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use crate::domain::shared::errors::Result;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// 营养信息
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct NutritionInfo {
+    /// 每100克热量（千卡）
     pub calories_per_100g: f32,
+    /// 蛋白质（克）
     pub protein: f32,
+    /// 脂肪（克）
     pub fat: f32,
+    /// 碳水化合物（克）
     pub carbohydrates: f32,
 }
 

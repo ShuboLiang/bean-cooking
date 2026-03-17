@@ -27,6 +27,9 @@ reqwest = { version = "0.11", features = ["json"] }
 
 # Utilities
 uuid = { version = "1", features = ["v4", "serde"] }
+
+# OpenAPI utoipa 支持
+utoipa = { version = "5", features = ["uuid", "chrono"] }
 chrono = { version = "0.4", features = ["serde"] }
 anyhow = "1"
 thiserror = "1"
@@ -41,7 +44,6 @@ config = "0.14"
 dotenv = "0.15"
 
 # OpenAPI / Swagger
-utoipa = "5"
 utoipa-swagger-ui = { version = "8", features = ["axum", "reqwest"] }
 
 [dev-dependencies]
