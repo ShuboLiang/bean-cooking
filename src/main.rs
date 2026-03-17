@@ -2,7 +2,7 @@ mod domain;
 mod application;
 mod infrastructure;
 
-use infrastructure::config::database::establish_connection;
+use infrastructure::config::{establish_connection, JwtConfig};
 use infrastructure::http::routes::{create_routes, AppState};
 use std::net::SocketAddr;
 
@@ -19,12 +19,17 @@ async fn main() -> anyhow::Result<()> {
     // 加载环境变量
     dotenv::dotenv().ok();
 
+    // 加载 JWT 配置
+    let jwt_config = JwtConfig::from_env()
+        .map_err(|e| anyhow::anyhow!("JWT 配置加载失败: {}", e))?;
+    tracing::info!("✅ JWT 配置加载成功");
+
     // 建立数据库连接
     let db = establish_connection().await?;
     tracing::info!("✅ 数据库连接成功");
 
     // 创建应用状态
-    let state = AppState::new(db);
+    let state = AppState::new(db, jwt_config);
 
     // 创建路由
     let app = create_routes(state);

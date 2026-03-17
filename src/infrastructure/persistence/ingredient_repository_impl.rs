@@ -14,6 +14,7 @@ use crate::domain::shared::errors::{DomainError, Result};
 use crate::infrastructure::persistence::entities::ingredients;
 
 /// 食材 Repository 实现
+#[derive(Clone)]
 pub struct IngredientRepositoryImpl {
     db: DatabaseConnection,
 }
