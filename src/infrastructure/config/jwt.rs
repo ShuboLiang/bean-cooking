@@ -42,7 +42,6 @@ impl JwtConfig {
     }
 
     /// Create JwtConfig for testing (should only be used in test environment)
-    #[cfg(test)]
     pub fn for_testing() -> Self {
         Self {
             secret: "test_secret_key_that_is_at_least_32_characters_long_for_security".to_string(),

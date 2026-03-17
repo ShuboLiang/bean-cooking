@@ -42,3 +42,5 @@ dotenv = "0.15"
 
 [dev-dependencies]
 tower-test = "0.4"
+axum-test = "15.0"
+http-body-util = "0.1"
