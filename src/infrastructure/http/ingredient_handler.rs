@@ -135,120 +135,214 @@ impl<R: IngredientRepository + Clone> IngredientHandler<R> {
             repository,
         }
     }
+}
 
-    /// POST /ingredients - 创建新食材
-    pub async fn create_ingredient(
-        AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<Self>>,
-        Json(req): Json<CreateIngredientRequest>,
-    ) -> Result<Json<Ingredient>, ApiError> {
-        let user_id = Uuid::parse_str(&user_id_str)
-            .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
+/// 创建新食材
+#[utoipa::path(
+    post,
+    path = "/api/ingredients",
+    request_body = CreateIngredientRequest,
+    responses(
+        (status = 200, description = "创建成功", body = Ingredient),
+        (status = 400, description = "请求参数错误"),
+        (status = 401, description = "未认证")
+    ),
+    security(
+        ("bearer_auth" = [])
+    ),
+    tag = "食材管理"
+)]
+pub async fn create_ingredient(
+    AuthenticatedUserId(user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+    Json(req): Json<CreateIngredientRequest>,
+) -> Result<Json<Ingredient>, ApiError> {
+    let user_id = Uuid::parse_str(&user_id_str)
+        .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
-        let cmd = CreateIngredientCommand {
-            name: req.name,
-            category: req.category,
-            shelf_life_days: req.shelf_life_days,
-            nutrition_info: req.nutrition_info,
-            user_id,
-        };
+    let cmd = CreateIngredientCommand {
+        name: req.name,
+        category: req.category,
+        shelf_life_days: req.shelf_life_days,
+        nutrition_info: req.nutrition_info,
+        user_id,
+    };
 
-        let (ingredient, _event) = handler.create_use_case.execute(cmd).await?;
-        Ok(Json(ingredient))
+    let (ingredient, _event) = handler.create_use_case.execute(cmd).await?;
+    Ok(Json(ingredient))
+}
+
+/// 更新食材
+#[utoipa::path(
+    put,
+    path = "/api/ingredients/{id}",
+    params(
+        ("id" = Uuid, Path, description = "食材ID")
+    ),
+    request_body = UpdateIngredientRequest,
+    responses(
+        (status = 200, description = "更新成功", body = Ingredient),
+        (status = 400, description = "请求参数错误"),
+        (status = 401, description = "未认证"),
+        (status = 404, description = "食材不存在")
+    ),
+    security(
+        ("bearer_auth" = [])
+    ),
+    tag = "食材管理"
+)]
+pub async fn update_ingredient(
+    AuthenticatedUserId(user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<UpdateIngredientRequest>,
+) -> Result<Json<Ingredient>, ApiError> {
+    let user_id = Uuid::parse_str(&user_id_str)
+        .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
+
+    let cmd = UpdateIngredientCommand {
+        ingredient_id: id,
+        name: req.name,
+        category: req.category,
+        shelf_life_days: req.shelf_life_days,
+        nutrition_info: req.nutrition_info,
+        user_id,
+    };
+
+    let (ingredient, _event) = handler.update_use_case.execute(cmd).await?;
+    Ok(Json(ingredient))
+}
+
+/// 删除食材
+#[utoipa::path(
+    delete,
+    path = "/api/ingredients/{id}",
+    params(
+        ("id" = Uuid, Path, description = "食材ID")
+    ),
+    responses(
+        (status = 204, description = "删除成功"),
+        (status = 401, description = "未认证"),
+        (status = 404, description = "食材不存在")
+    ),
+    security(
+        ("bearer_auth" = [])
+    ),
+    tag = "食材管理"
+)]
+pub async fn delete_ingredient(
+    AuthenticatedUserId(user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    let user_id = Uuid::parse_str(&user_id_str)
+        .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
+
+    let cmd = DeleteIngredientCommand {
+        ingredient_id: id,
+        user_id,
+    };
+
+    handler.delete_use_case.execute(cmd).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// 切换食材可见性
+#[utoipa::path(
+    patch,
+    path = "/api/ingredients/{id}/visibility",
+    params(
+        ("id" = Uuid, Path, description = "食材ID")
+    ),
+    request_body = ToggleVisibilityRequest,
+    responses(
+        (status = 200, description = "切换成功", body = Ingredient),
+        (status = 401, description = "未认证"),
+        (status = 404, description = "食材不存在")
+    ),
+    security(
+        ("bearer_auth" = [])
+    ),
+    tag = "食材管理"
+)]
+pub async fn toggle_visibility(
+    AuthenticatedUserId(user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<ToggleVisibilityRequest>,
+) -> Result<Json<Ingredient>, ApiError> {
+    let user_id = Uuid::parse_str(&user_id_str)
+        .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
+
+    let cmd = ToggleIngredientVisibilityCommand {
+        ingredient_id: id,
+        is_public: req.is_public,
+        user_id,
+    };
+
+    let (ingredient, _event) = handler.toggle_visibility_use_case.execute(cmd).await?;
+    Ok(Json(ingredient))
+}
+
+/// 获取单个食材
+#[utoipa::path(
+    get,
+    path = "/api/ingredients/{id}",
+    params(
+        ("id" = Uuid, Path, description = "食材ID")
+    ),
+    responses(
+        (status = 200, description = "获取成功", body = Ingredient),
+        (status = 401, description = "未认证"),
+        (status = 403, description = "无权限"),
+        (status = 404, description = "食材不存在")
+    ),
+    security(
+        ("bearer_auth" = [])
+    ),
+    tag = "食材管理"
+)]
+pub async fn get_ingredient(
+    AuthenticatedUserId(user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<Ingredient>, ApiError> {
+    let user_id = Uuid::parse_str(&user_id_str)
+        .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
+
+    let ingredient = handler.repository.find_by_id(id).await?
+        .ok_or_else(|| ApiError::NotFound("Ingredient not found".to_string()))?;
+
+    // 检查用户是否可以查看该食材
+    if !ingredient.can_view(user_id) {
+        return Err(ApiError::Forbidden("You don't have permission to view this ingredient".to_string()));
     }
 
-    /// PUT /ingredients/:id - 更新食材
-    pub async fn update_ingredient(
-        AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<Self>>,
-        Path(id): Path<Uuid>,
-        Json(req): Json<UpdateIngredientRequest>,
-    ) -> Result<Json<Ingredient>, ApiError> {
-        let user_id = Uuid::parse_str(&user_id_str)
-            .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
+    Ok(Json(ingredient))
+}
 
-        let cmd = UpdateIngredientCommand {
-            ingredient_id: id,
-            name: req.name,
-            category: req.category,
-            shelf_life_days: req.shelf_life_days,
-            nutrition_info: req.nutrition_info,
-            user_id,
-        };
+/// 获取食材列表
+#[utoipa::path(
+    get,
+    path = "/api/ingredients",
+    responses(
+        (status = 200, description = "获取成功", body = Vec<Ingredient>),
+        (status = 401, description = "未认证")
+    ),
+    security(
+        ("bearer_auth" = [])
+    ),
+    tag = "食材管理"
+)]
+pub async fn list_ingredients(
+    AuthenticatedUserId(user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+) -> Result<Json<Vec<Ingredient>>, ApiError> {
+    let user_id = Uuid::parse_str(&user_id_str)
+        .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
-        let (ingredient, _event) = handler.update_use_case.execute(cmd).await?;
-        Ok(Json(ingredient))
-    }
-
-    /// DELETE /ingredients/:id - 删除食材
-    pub async fn delete_ingredient(
-        AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<Self>>,
-        Path(id): Path<Uuid>,
-    ) -> Result<StatusCode, ApiError> {
-        let user_id = Uuid::parse_str(&user_id_str)
-            .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
-
-        let cmd = DeleteIngredientCommand {
-            ingredient_id: id,
-            user_id,
-        };
-
-        handler.delete_use_case.execute(cmd).await?;
-        Ok(StatusCode::NO_CONTENT)
-    }
-
-    /// PATCH /ingredients/:id/visibility - 切换食材可见性
-    pub async fn toggle_visibility(
-        AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<Self>>,
-        Path(id): Path<Uuid>,
-        Json(req): Json<ToggleVisibilityRequest>,
-    ) -> Result<Json<Ingredient>, ApiError> {
-        let user_id = Uuid::parse_str(&user_id_str)
-            .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
-
-        let cmd = ToggleIngredientVisibilityCommand {
-            ingredient_id: id,
-            is_public: req.is_public,
-            user_id,
-        };
-
-        let (ingredient, _event) = handler.toggle_visibility_use_case.execute(cmd).await?;
-        Ok(Json(ingredient))
-    }
-
-    /// GET /ingredients/:id - 获取单个食材
-    pub async fn get_ingredient(
-        AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<Self>>,
-        Path(id): Path<Uuid>,
-    ) -> Result<Json<Ingredient>, ApiError> {
-        let user_id = Uuid::parse_str(&user_id_str)
-            .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
-
-        let ingredient = handler.repository.find_by_id(id).await?
-            .ok_or_else(|| ApiError::NotFound("Ingredient not found".to_string()))?;
-
-        // Check if user can view this ingredient
-        if !ingredient.can_view(user_id) {
-            return Err(ApiError::Forbidden("You don't have permission to view this ingredient".to_string()));
-        }
-
-        Ok(Json(ingredient))
-    }
-
-    /// GET /ingredients - 获取食材列表
-    pub async fn list_ingredients(
-        AuthenticatedUserId(user_id_str): AuthenticatedUserId,
-        State(handler): State<Arc<Self>>,
-    ) -> Result<Json<Vec<Ingredient>>, ApiError> {
-        let user_id = Uuid::parse_str(&user_id_str)
-            .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
-
-        let ingredients = handler.repository.find_visible_by_user(user_id).await?;
-        Ok(Json(ingredients))
-    }
+    let ingredients = handler.repository.find_visible_by_user(user_id).await?;
+    Ok(Json(ingredients))
 }
 
 #[cfg(test)]

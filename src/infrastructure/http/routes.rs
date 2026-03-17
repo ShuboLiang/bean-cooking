@@ -12,32 +12,70 @@ use crate::infrastructure::persistence::{
     IngredientRepositoryImpl, RecipeRepositoryImpl, UserRepositoryImpl,
 };
 use crate::infrastructure::http::{
-    ingredient_handler::IngredientHandler,
+    ingredient_handler::{
+        IngredientHandler,
+        create_ingredient,
+        update_ingredient,
+        delete_ingredient,
+        toggle_visibility,
+        get_ingredient,
+        list_ingredients,
+    },
     auth_middleware::{AuthState, jwt_auth_middleware},
 };
 use crate::infrastructure::config::JwtConfig;
 use crate::domain::ingredient::entity::Ingredient;
+use crate::infrastructure::http::ingredient_handler::{
+    CreateIngredientRequest, UpdateIngredientRequest, ToggleVisibilityRequest, ApiError,
+};
+
+/// JWT Bearer 认证安全配置
+struct SecurityAddon;
+
+impl utoipa::Modify for SecurityAddon {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        if let Some(components) = openapi.components.as_mut() {
+            components.add_security_scheme(
+                "bearer_auth",
+                utoipa::openapi::security::SecurityScheme::Http(
+                    utoipa::openapi::security::Http::new(
+                        utoipa::openapi::security::HttpAuthScheme::Bearer,
+                    ),
+                ),
+            );
+        }
+    }
+}
 
 /// OpenAPI 文档配置
 #[derive(OpenApi)]
 #[openapi(
+    paths(
+        crate::infrastructure::http::ingredient_handler::create_ingredient,
+        crate::infrastructure::http::ingredient_handler::update_ingredient,
+        crate::infrastructure::http::ingredient_handler::delete_ingredient,
+        crate::infrastructure::http::ingredient_handler::toggle_visibility,
+        crate::infrastructure::http::ingredient_handler::get_ingredient,
+        crate::infrastructure::http::ingredient_handler::list_ingredients,
+    ),
     components(
         schemas(
             Ingredient,
-            crate::infrastructure::http::ingredient_handler::CreateIngredientRequest,
-            crate::infrastructure::http::ingredient_handler::UpdateIngredientRequest,
-            crate::infrastructure::http::ingredient_handler::ToggleVisibilityRequest,
-            crate::infrastructure::http::ingredient_handler::ApiError,
+            CreateIngredientRequest,
+            UpdateIngredientRequest,
+            ToggleVisibilityRequest,
+            ApiError,
         )
     ),
+    modifiers(&SecurityAddon),
     tags(
         (name = "食材管理", description = "食材相关 API")
     )
 )]
-)]
 struct ApiDoc;
 
-/// 应用状态，#[derive(Clone)]
+/// 应用状态
+#[derive(Clone)]
 pub struct AppState {
     pub db: DatabaseConnection,
     pub ingredient_repo: Arc<IngredientRepositoryImpl>,
@@ -76,12 +114,12 @@ pub fn create_routes(state: AppState) -> Router {
 
     // 需要认证的路由
     let protected_routes = Router::new()
-        .route("/api/ingredients", post(IngredientHandler::create_ingredient))
-        .route("/api/ingredients", get(IngredientHandler::list_ingredients))
-        .route("/api/ingredients/:id", get(IngredientHandler::get_ingredient))
-        .route("/api/ingredients/:id", put(IngredientHandler::update_ingredient))
-        .route("/api/ingredients/:id", delete(IngredientHandler::delete_ingredient))
-        .route("/api/ingredients/:id/visibility", patch(IngredientHandler::toggle_visibility))
+        .route("/api/ingredients", post(create_ingredient))
+        .route("/api/ingredients", get(list_ingredients))
+        .route("/api/ingredients/:id", get(get_ingredient))
+        .route("/api/ingredients/:id", put(update_ingredient))
+        .route("/api/ingredients/:id", delete(delete_ingredient))
+        .route("/api/ingredients/:id/visibility", patch(toggle_visibility))
         .route("/api/recipes", post(create_recipe_handler))
         .route("/api/recipes", get(list_recipes_handler))
         .route("/api/recipes/:id", get(get_recipe_handler))
