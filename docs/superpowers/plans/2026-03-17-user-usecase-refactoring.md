@@ -29,6 +29,7 @@ src/application/user/
 ### Task 1: 创建 Command DTOs
 
 **Files:**
+
 - Create: `src/application/user/commands.rs`
 
 - [ ] **Step 1: 创建 commands.rs 文件**
@@ -62,6 +63,7 @@ Expected: 编译通过
 ### Task 2: 创建 Password 工具模块
 
 **Files:**
+
 - Create: `src/application/user/password.rs`
 
 - [ ] **Step 1: 创建 password.rs 文件**
@@ -131,6 +133,7 @@ git commit -m "feat(user): 添加 commands 和 password 模块"
 ### Task 3: 创建 RegisterUserUseCase
 
 **Files:**
+
 - Create: `src/application/user/register_user.rs`
 
 - [ ] **Step 1: 创建 register_user.rs 文件**
@@ -205,6 +208,7 @@ Expected: 编译通过
 ### Task 4: 创建 LoginUserUseCase
 
 **Files:**
+
 - Create: `src/application/user/login_user.rs`
 
 - [ ] **Step 1: 创建 login_user.rs 文件**
@@ -269,6 +273,7 @@ git commit -m "feat(user): 添加 RegisterUserUseCase 和 LoginUserUseCase"
 ### Task 5: 更新模块导出
 
 **Files:**
+
 - Modify: `src/application/user/mod.rs`
 
 - [ ] **Step 1: 更新 mod.rs**
@@ -294,6 +299,7 @@ Expected: 编译通过
 ### Task 6: 删除旧文件
 
 **Files:**
+
 - Delete: `src/application/user/authentication_service.rs`
 
 - [ ] **Step 1: 删除 authentication_service.rs**
