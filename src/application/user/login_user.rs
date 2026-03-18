@@ -20,11 +20,11 @@ impl<R: UserRepository, H: PasswordHasher, T: TokenGenerator> LoginUserUseCase<R
         &self,
         cmd: LoginUserCommand,
     ) -> Result<(User, String)> {
-        // 1. 查找用户
-        let user = self.user_repo
-            .find_by_email(&cmd.email)
-            .await?
-            .ok_or_else(|| DomainError::NotFound("用户不存在".to_string()))?;
+        // 1. 查找用户，用户不存在和密码错误统一返回相同错误，防止枚举攻击
+        let user = match self.user_repo.find_by_email(&cmd.email).await? {
+            Some(user) => user,
+            None => return Err(DomainError::Unauthorized),
+        };
 
         // 2. 验证密码
         if !self.password_hasher.verify(&cmd.password, &user.password_hash) {

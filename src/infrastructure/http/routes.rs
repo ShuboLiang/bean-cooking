@@ -36,7 +36,6 @@ use crate::infrastructure::http::{
 use crate::infrastructure::config::JwtConfig;
 use crate::infrastructure::crypto::BcryptJwtAdapter;
 use crate::domain::ingredient::entity::Ingredient;
-use crate::domain::user::entity::User;
 use crate::infrastructure::http::ingredient_handler::{
     CreateIngredientRequest, UpdateIngredientRequest, ToggleVisibilityRequest,
 };
@@ -76,7 +75,6 @@ impl utoipa::Modify for SecurityAddon {
     components(
         schemas(
             Ingredient,
-            User,
             CreateIngredientRequest,
             UpdateIngredientRequest,
             ToggleVisibilityRequest,

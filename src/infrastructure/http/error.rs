@@ -4,6 +4,7 @@ use axum::{
     Json,
 };
 use utoipa::ToSchema;
+use tracing::error;
 
 use crate::domain::shared::errors::DomainError;
 
@@ -33,7 +34,10 @@ impl From<DomainError> for ApiError {
             DomainError::Forbidden(msg) => ApiError::Forbidden(msg),
             DomainError::Unauthorized => ApiError::Unauthorized("Unauthorized access".to_string()),
             DomainError::InvalidInput(msg) => ApiError::BadRequest(msg),
-            DomainError::Database(msg) => ApiError::InternalError(format!("Database error: {}", msg)),
+            DomainError::Database(msg) => {
+                error!("数据库错误: {}", msg);
+                ApiError::InternalError("服务器内部错误，请稍后重试".to_string())
+            }
         }
     }
 }
