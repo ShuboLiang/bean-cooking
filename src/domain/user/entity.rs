@@ -1,11 +1,13 @@
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
 use crate::domain::user::value_objects::{Email, PantryItem};
 use crate::domain::user::events::UserEvent;
 use crate::domain::shared::errors::{DomainError, Result};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// 用户聚合根
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct User {
     pub id: Uuid,
     pub email: Email,

@@ -1,7 +1,6 @@
 use axum::{
     extract::{Path, State},
     http::StatusCode,
-    response::{IntoResponse, Response},
     Json,
 };
 use serde::Deserialize;
@@ -24,59 +23,9 @@ use crate::domain::ingredient::{
     entity::Ingredient,
     repository::IngredientRepository,
 };
-use crate::domain::shared::errors::DomainError;
 use crate::infrastructure::http::auth_middleware::AuthenticatedUserId;
+use crate::infrastructure::http::error::ApiError;
 use crate::infrastructure::persistence::IngredientRepositoryImpl;
-
-/// API 错误响应
-#[derive(Debug, ToSchema)]
-pub enum ApiError {
-    /// 请求参数错误
-    BadRequest(String),
-    /// 未认证
-    Unauthorized(String),
-    /// 无权限
-    Forbidden(String),
-    /// 资源未找到
-    NotFound(String),
-    /// 资源冲突
-    Conflict(String),
-    /// 服务器内部错误
-    InternalError(String),
-}
-
-impl From<DomainError> for ApiError {
-    fn from(err: DomainError) -> Self {
-        match err {
-            DomainError::Validation(msg) => ApiError::BadRequest(msg),
-            DomainError::NotFound(msg) => ApiError::NotFound(msg),
-            DomainError::AlreadyExists(msg) => ApiError::Conflict(msg),
-            DomainError::Forbidden(msg) => ApiError::Forbidden(msg),
-            DomainError::Unauthorized => ApiError::Unauthorized("Unauthorized access".to_string()),
-            DomainError::InvalidInput(msg) => ApiError::BadRequest(msg),
-            DomainError::Database(msg) => ApiError::InternalError(format!("Database error: {}", msg)),
-        }
-    }
-}
-
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        let (status, message) = match self {
-            ApiError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg),
-            ApiError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, msg),
-            ApiError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg),
-            ApiError::NotFound(msg) => (StatusCode::NOT_FOUND, msg),
-            ApiError::Conflict(msg) => (StatusCode::CONFLICT, msg),
-            ApiError::InternalError(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg),
-        };
-
-        let body = Json(serde_json::json!({
-            "error": message
-        }));
-
-        (status, body).into_response()
-    }
-}
 
 /// 创建食材请求
 #[derive(Debug, Deserialize, ToSchema)]

@@ -11,6 +11,7 @@ use crate::domain::user::{
 use crate::infrastructure::persistence::entities::users;
 
 /// 用户 Repository 实现
+#[derive(Clone)]
 pub struct UserRepositoryImpl {
     db: DatabaseConnection,
 }

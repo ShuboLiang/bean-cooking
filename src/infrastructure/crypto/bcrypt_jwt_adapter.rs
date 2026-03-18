@@ -7,6 +7,7 @@ use crate::domain::user::services::{PasswordHasher, TokenGenerator};
 use crate::domain::shared::errors::{DomainError, Result};
 
 /// Bcrypt + JWT 适配器
+#[derive(Clone)]
 pub struct BcryptJwtAdapter {
     jwt_secret: String,
 }

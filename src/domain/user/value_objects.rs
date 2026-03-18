@@ -1,7 +1,9 @@
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use crate::domain::shared::errors::{DomainError, Result};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// 邮箱值对象
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct Email(String);
 
 impl Email {
@@ -77,7 +79,8 @@ impl Email {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// 库存项值对象
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct PantryItem {
     pub ingredient_id: uuid::Uuid,
     pub amount: f32,

@@ -21,13 +21,26 @@ use crate::infrastructure::http::{
         get_ingredient,
         list_ingredients,
     },
+    user_handler::{
+        UserHandler,
+        register_user,
+        login_user,
+        RegisterUserRequest,
+        LoginUserRequest,
+        RegisterUserResponse,
+        LoginUserResponse,
+        UserResponse,
+    },
     auth_middleware::{AuthState, jwt_auth_middleware},
 };
 use crate::infrastructure::config::JwtConfig;
+use crate::infrastructure::crypto::BcryptJwtAdapter;
 use crate::domain::ingredient::entity::Ingredient;
+use crate::domain::user::entity::User;
 use crate::infrastructure::http::ingredient_handler::{
-    CreateIngredientRequest, UpdateIngredientRequest, ToggleVisibilityRequest, ApiError,
+    CreateIngredientRequest, UpdateIngredientRequest, ToggleVisibilityRequest,
 };
+use crate::infrastructure::http::error::ApiError;
 
 /// JWT Bearer 认证安全配置
 struct SecurityAddon;
@@ -57,22 +70,34 @@ impl utoipa::Modify for SecurityAddon {
         crate::infrastructure::http::ingredient_handler::toggle_visibility,
         crate::infrastructure::http::ingredient_handler::get_ingredient,
         crate::infrastructure::http::ingredient_handler::list_ingredients,
+        crate::infrastructure::http::user_handler::register_user,
+        crate::infrastructure::http::user_handler::login_user,
     ),
     components(
         schemas(
             Ingredient,
+            User,
             CreateIngredientRequest,
             UpdateIngredientRequest,
             ToggleVisibilityRequest,
             ApiError,
+            RegisterUserRequest,
+            LoginUserRequest,
+            RegisterUserResponse,
+            LoginUserResponse,
+            UserResponse,
         )
     ),
     modifiers(&SecurityAddon),
     tags(
-        (name = "食材管理", description = "食材相关 API")
+        (name = "食材管理", description = "食材相关 API"),
+        (name = "用户认证", description = "用户注册和登录 API")
     )
 )]
 struct ApiDoc;
+
+/// 用户 Handler 类型别名
+pub type UserHandlerType = UserHandler<UserRepositoryImpl, BcryptJwtAdapter, BcryptJwtAdapter>;
 
 /// 应用状态
 #[derive(Clone)]
@@ -82,6 +107,7 @@ pub struct AppState {
     pub user_repo: Arc<UserRepositoryImpl>,
     pub recipe_repo: Arc<RecipeRepositoryImpl>,
     pub ingredient_handler: Arc<IngredientHandler<IngredientRepositoryImpl>>,
+    pub user_handler: Arc<UserHandlerType>,
     pub auth_state: AuthState,
 }
 
@@ -90,11 +116,20 @@ impl AppState {
         let ingredient_repo = Arc::new(IngredientRepositoryImpl::new(db.clone()));
         let ingredient_handler = Arc::new(IngredientHandler::new((*ingredient_repo).clone()));
 
+        let user_repo = Arc::new(UserRepositoryImpl::new(db.clone()));
+        let bcrypt_jwt = BcryptJwtAdapter::new(jwt_config.secret.clone());
+        let user_handler = Arc::new(UserHandler::new(
+            (*user_repo).clone(),
+            bcrypt_jwt.clone(),
+            bcrypt_jwt,
+        ));
+
         Self {
             ingredient_repo,
-            user_repo: Arc::new(UserRepositoryImpl::new(db.clone())),
+            user_repo,
             recipe_repo: Arc::new(RecipeRepositoryImpl::new(db.clone())),
             ingredient_handler,
+            user_handler,
             auth_state: AuthState::new(jwt_config),
             db,
         }
@@ -104,13 +139,15 @@ impl AppState {
 /// 创建所有路由
 pub fn create_routes(state: AppState) -> Router {
     let ingredient_handler = state.ingredient_handler.clone();
+    let user_handler = state.user_handler.clone();
     let auth_state = state.auth_state.clone();
 
     // 公开路由
     let public_routes = Router::new()
         .route("/health", get(|| async { "OK" }))
         .route("/api/auth/register", post(register_user))
-        .route("/api/auth/login", post(login_user));
+        .route("/api/auth/login", post(login_user))
+        .with_state(user_handler);
 
     // 需要认证的路由
     let protected_routes = Router::new()
@@ -139,15 +176,7 @@ pub fn create_routes(state: AppState) -> Router {
         .layer(TraceLayer::new_for_http())
 }
 
-// Handler 函数（临时实现）
-async fn register_user() -> &'static str {
-    "Register user - TODO"
-}
-
-async fn login_user() -> &'static str {
-    "Login user - TODO"
-}
-
+// Recipe Handler 函数（临时实现）
 async fn create_recipe_handler() -> &'static str {
     "Create recipe - TODO"
 }
