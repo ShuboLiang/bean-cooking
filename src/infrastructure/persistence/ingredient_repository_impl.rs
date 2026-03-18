@@ -1,7 +1,7 @@
 use async_trait::async_trait;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
-    Set,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
+    QuerySelect, Set,
 };
 use uuid::Uuid;
 
@@ -11,6 +11,7 @@ use crate::domain::ingredient::{
     value_objects::NutritionInfo,
 };
 use crate::domain::shared::errors::{DomainError, Result};
+use crate::domain::shared::pagination::PaginationParams;
 use crate::infrastructure::persistence::entities::ingredients;
 
 /// 食材 Repository 实现
@@ -82,6 +83,29 @@ impl IngredientRepositoryImpl {
             is_public: model.is_public,
         }
     }
+
+    /// 执行分页查询，返回 (数据列表, 总数)
+    async fn paginate_query(
+        &self,
+        query: sea_orm::Select<ingredients::Entity>,
+        pagination: &PaginationParams,
+    ) -> Result<(Vec<Ingredient>, u64)> {
+        let total = query
+            .clone()
+            .count(&self.db)
+            .await
+            .map_err(|e| DomainError::Database(format!("查询食材总数失败: {}", e)))?;
+
+        let results = query
+            .order_by_asc(ingredients::Column::Name)
+            .offset(Some(pagination.offset() as u64))
+            .limit(Some(pagination.limit() as u64))
+            .all(&self.db)
+            .await
+            .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
+
+        Ok((results.into_iter().map(Self::db_to_domain).collect(), total))
+    }
 }
 
 #[async_trait]
@@ -125,63 +149,41 @@ impl IngredientRepository for IngredientRepositoryImpl {
         Ok(result.map(Self::db_to_domain))
     }
 
-    async fn find_by_category(&self, category: &str) -> Result<Vec<Ingredient>> {
-        let results = ingredients::Entity::find()
-            .filter(ingredients::Column::Category.eq(category))
-            .order_by_asc(ingredients::Column::Name)
-            .all(&self.db)
-            .await
-            .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
+    async fn find_by_category(&self, category: &str, pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        let query = ingredients::Entity::find()
+            .filter(ingredients::Column::Category.eq(category));
 
-        Ok(results.into_iter().map(Self::db_to_domain).collect())
+        self.paginate_query(query, pagination).await
     }
 
-    async fn list_all(&self) -> Result<Vec<Ingredient>> {
-        let results = ingredients::Entity::find()
-            .order_by_asc(ingredients::Column::Name)
-            .all(&self.db)
-            .await
-            .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
-
-        Ok(results.into_iter().map(Self::db_to_domain).collect())
+    async fn list_all(&self, pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        let query = ingredients::Entity::find();
+        self.paginate_query(query, pagination).await
     }
 
-    async fn find_visible_by_user(&self, user_id: Uuid) -> Result<Vec<Ingredient>> {
-        // 查询用户可见的食材：用户自己创建的 + 公开的
-        let results = ingredients::Entity::find()
+    async fn find_visible_by_user(&self, user_id: Uuid, pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        let query = ingredients::Entity::find()
             .filter(
                 ingredients::Column::CreatedBy
                     .eq(user_id)
                     .or(ingredients::Column::IsPublic.eq(true)),
-            )
-            .order_by_asc(ingredients::Column::Name)
-            .all(&self.db)
-            .await
-            .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
+            );
 
-        Ok(results.into_iter().map(Self::db_to_domain).collect())
+        self.paginate_query(query, pagination).await
     }
 
-    async fn find_by_creator(&self, user_id: Uuid) -> Result<Vec<Ingredient>> {
-        let results = ingredients::Entity::find()
-            .filter(ingredients::Column::CreatedBy.eq(user_id))
-            .order_by_asc(ingredients::Column::Name)
-            .all(&self.db)
-            .await
-            .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
+    async fn find_by_creator(&self, user_id: Uuid, pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        let query = ingredients::Entity::find()
+            .filter(ingredients::Column::CreatedBy.eq(user_id));
 
-        Ok(results.into_iter().map(Self::db_to_domain).collect())
+        self.paginate_query(query, pagination).await
     }
 
-    async fn find_public(&self) -> Result<Vec<Ingredient>> {
-        let results = ingredients::Entity::find()
-            .filter(ingredients::Column::IsPublic.eq(true))
-            .order_by_asc(ingredients::Column::Name)
-            .all(&self.db)
-            .await
-            .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
+    async fn find_public(&self, pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        let query = ingredients::Entity::find()
+            .filter(ingredients::Column::IsPublic.eq(true));
 
-        Ok(results.into_iter().map(Self::db_to_domain).collect())
+        self.paginate_query(query, pagination).await
     }
 
     async fn exists_by_name_and_creator(&self, name: &str, user_id: Uuid) -> Result<bool> {

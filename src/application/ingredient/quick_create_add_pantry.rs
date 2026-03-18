@@ -6,6 +6,7 @@ use crate::domain::ingredient::{
 };
 use crate::domain::user::value_objects::PantryItem;
 use crate::domain::shared::errors::{DomainError, Result};
+use crate::domain::shared::pagination::PaginationParams;
 use uuid::Uuid;
 
 pub struct QuickCreateAndAddToPantryUseCase<R: IngredientRepository> {
@@ -97,8 +98,9 @@ impl<R: IngredientRepository> QuickCreateAndAddToPantryUseCase<R> {
         // 获取用户的所有食材
         let user_ingredients = self
             .ingredient_repository
-            .find_by_creator(user_id)
-            .await?;
+            .find_by_creator(user_id, &PaginationParams::default())
+            .await?
+            .0;
 
         // 查找匹配名称的食材
         Ok(user_ingredients
@@ -157,30 +159,34 @@ mod tests {
             Ok(None)
         }
 
-        async fn find_by_category(&self, _category: &str) -> Result<Vec<Ingredient>> {
-            Ok(Vec::new())
+        async fn find_by_category(&self, _category: &str, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+            Ok((Vec::new(), 0))
         }
 
-        async fn list_all(&self) -> Result<Vec<Ingredient>> {
+        async fn list_all(&self, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
             let ingredients = self.ingredients.read().await;
-            Ok(ingredients.clone())
+            let all = ingredients.clone();
+            let total = all.len() as u64;
+            Ok((all, total))
         }
 
-        async fn find_visible_by_user(&self, _user_id: Uuid) -> Result<Vec<Ingredient>> {
-            Ok(Vec::new())
+        async fn find_visible_by_user(&self, _user_id: Uuid, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+            Ok((Vec::new(), 0))
         }
 
-        async fn find_by_creator(&self, user_id: Uuid) -> Result<Vec<Ingredient>> {
+        async fn find_by_creator(&self, user_id: Uuid, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
             let ingredients = self.ingredients.read().await;
-            Ok(ingredients
+            let filtered: Vec<Ingredient> = ingredients
                 .iter()
                 .filter(|ing| ing.created_by == user_id)
                 .cloned()
-                .collect())
+                .collect();
+            let total = filtered.len() as u64;
+            Ok((filtered, total))
         }
 
-        async fn find_public(&self) -> Result<Vec<Ingredient>> {
-            Ok(Vec::new())
+        async fn find_public(&self, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+            Ok((Vec::new(), 0))
         }
 
         async fn exists_by_name_and_creator(&self, name: &str, user_id: Uuid) -> Result<bool> {

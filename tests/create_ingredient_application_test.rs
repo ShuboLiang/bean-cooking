@@ -5,6 +5,7 @@ use bean_cooking::domain::ingredient::entity::Ingredient;
 use bean_cooking::domain::ingredient::events::IngredientEvent;
 use bean_cooking::domain::ingredient::repository::IngredientRepository;
 use bean_cooking::domain::shared::errors::{DomainError, Result};
+use bean_cooking::domain::shared::pagination::PaginationParams;
 
 /// Mock Ingredient Repository for testing
 ///
@@ -103,24 +104,24 @@ impl IngredientRepository for MockIngredientRepository {
         Ok(None)
     }
 
-    async fn find_by_category(&self, _category: &str) -> Result<Vec<Ingredient>> {
-        Ok(Vec::new())
+    async fn find_by_category(&self, _category: &str, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        Ok((Vec::new(), 0))
     }
 
-    async fn list_all(&self) -> Result<Vec<Ingredient>> {
-        Ok(Vec::new())
+    async fn list_all(&self, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        Ok((Vec::new(), 0))
     }
 
-    async fn find_visible_by_user(&self, _user_id: Uuid) -> Result<Vec<Ingredient>> {
-        Ok(Vec::new())
+    async fn find_visible_by_user(&self, _user_id: Uuid, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        Ok((Vec::new(), 0))
     }
 
-    async fn find_by_creator(&self, _user_id: Uuid) -> Result<Vec<Ingredient>> {
-        Ok(Vec::new())
+    async fn find_by_creator(&self, _user_id: Uuid, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        Ok((Vec::new(), 0))
     }
 
-    async fn find_public(&self) -> Result<Vec<Ingredient>> {
-        Ok(Vec::new())
+    async fn find_public(&self, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        Ok((Vec::new(), 0))
     }
 
     async fn exists_by_name_and_creator(&self, _name: &str, _user_id: Uuid) -> Result<bool> {

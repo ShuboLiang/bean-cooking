@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     Json,
 };
@@ -23,6 +23,7 @@ use crate::domain::ingredient::{
     entity::Ingredient,
     repository::IngredientRepository,
 };
+use crate::domain::shared::pagination::{PaginationParams, PaginatedResponse};
 use crate::infrastructure::http::auth_middleware::AuthenticatedUserId;
 use crate::infrastructure::http::error::ApiError;
 use crate::infrastructure::persistence::IngredientRepositoryImpl;
@@ -274,8 +275,11 @@ pub async fn get_ingredient(
 #[utoipa::path(
     get,
     path = "/api/ingredients",
+    params(
+        PaginationParams
+    ),
     responses(
-        (status = 200, description = "获取成功", body = Vec<Ingredient>),
+        (status = 200, description = "获取成功", body = PaginatedResponse<Ingredient>),
         (status = 401, description = "未认证")
     ),
     security(
@@ -286,18 +290,22 @@ pub async fn get_ingredient(
 pub async fn list_ingredients(
     AuthenticatedUserId(user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
-) -> Result<Json<Vec<Ingredient>>, ApiError> {
+    Query(pagination): Query<PaginationParams>,
+) -> Result<Json<PaginatedResponse<Ingredient>>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
-    let ingredients = handler.repository.find_visible_by_user(user_id).await?;
-    Ok(Json(ingredients))
+    let pagination = pagination.normalized();
+    let (ingredients, total) = handler.repository.find_visible_by_user(user_id, &pagination).await?;
+
+    Ok(Json(PaginatedResponse::new(ingredients, total, &pagination)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::domain::ingredient::value_objects::NutritionInfo;
+    use crate::domain::shared::errors::DomainError;
 
     #[test]
     fn test_nutrition_info_input_conversion() {

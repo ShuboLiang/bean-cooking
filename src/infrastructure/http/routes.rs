@@ -40,6 +40,7 @@ use crate::infrastructure::http::ingredient_handler::{
     CreateIngredientRequest, UpdateIngredientRequest, ToggleVisibilityRequest,
 };
 use crate::infrastructure::http::error::ApiError;
+use crate::domain::shared::pagination::{PaginationParams, PaginatedResponse};
 
 /// JWT Bearer 认证安全配置
 struct SecurityAddon;
@@ -79,6 +80,8 @@ impl utoipa::Modify for SecurityAddon {
             UpdateIngredientRequest,
             ToggleVisibilityRequest,
             ApiError,
+            PaginationParams,
+            PaginatedResponse<Ingredient>,
             RegisterUserRequest,
             LoginUserRequest,
             RegisterUserResponse,

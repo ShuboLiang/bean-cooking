@@ -23,10 +23,19 @@ use bean_cooking::domain::ingredient::{
     value_objects::NutritionInfo,
 };
 use bean_cooking::domain::shared::errors::Result as DomainResult;
+use bean_cooking::domain::shared::pagination::PaginationParams;
 
 // Import infrastructure types
 use bean_cooking::infrastructure::http::{
-    ingredient_handler::IngredientHandler,
+    ingredient_handler::{
+        IngredientHandler,
+        create_ingredient,
+        update_ingredient,
+        delete_ingredient,
+        toggle_visibility,
+        get_ingredient,
+        list_ingredients,
+    },
     auth_middleware::{AuthState, jwt_auth_middleware},
 };
 use bean_cooking::infrastructure::config::JwtConfig;
@@ -77,37 +86,47 @@ impl IngredientRepository for MockIngredientRepository {
         Ok(ingredients.values().find(|i| i.name == name).cloned())
     }
 
-    async fn find_by_category(&self, category: &str) -> DomainResult<Vec<Ingredient>> {
+    async fn find_by_category(&self, category: &str, _pagination: &PaginationParams) -> DomainResult<(Vec<Ingredient>, u64)> {
         let ingredients = self.ingredients.read().await;
-        Ok(ingredients.values().filter(|i| i.category == category).cloned().collect())
+        let filtered: Vec<Ingredient> = ingredients.values().filter(|i| i.category == category).cloned().collect();
+        let total = filtered.len() as u64;
+        Ok((filtered, total))
     }
 
-    async fn list_all(&self) -> DomainResult<Vec<Ingredient>> {
+    async fn list_all(&self, _pagination: &PaginationParams) -> DomainResult<(Vec<Ingredient>, u64)> {
         let ingredients = self.ingredients.read().await;
-        Ok(ingredients.values().cloned().collect())
+        let all: Vec<Ingredient> = ingredients.values().cloned().collect();
+        let total = all.len() as u64;
+        Ok((all, total))
     }
 
-    async fn find_visible_by_user(&self, user_id: Uuid) -> DomainResult<Vec<Ingredient>> {
+    async fn find_visible_by_user(&self, user_id: Uuid, _pagination: &PaginationParams) -> DomainResult<(Vec<Ingredient>, u64)> {
         let ingredients = self.ingredients.read().await;
-        Ok(ingredients
+        let filtered: Vec<Ingredient> = ingredients
             .values()
             .filter(|i| i.created_by == user_id || i.is_public)
             .cloned()
-            .collect())
+            .collect();
+        let total = filtered.len() as u64;
+        Ok((filtered, total))
     }
 
-    async fn find_by_creator(&self, user_id: Uuid) -> DomainResult<Vec<Ingredient>> {
+    async fn find_by_creator(&self, user_id: Uuid, _pagination: &PaginationParams) -> DomainResult<(Vec<Ingredient>, u64)> {
         let ingredients = self.ingredients.read().await;
-        Ok(ingredients
+        let filtered: Vec<Ingredient> = ingredients
             .values()
             .filter(|i| i.created_by == user_id)
             .cloned()
-            .collect())
+            .collect();
+        let total = filtered.len() as u64;
+        Ok((filtered, total))
     }
 
-    async fn find_public(&self) -> DomainResult<Vec<Ingredient>> {
+    async fn find_public(&self, _pagination: &PaginationParams) -> DomainResult<(Vec<Ingredient>, u64)> {
         let ingredients = self.ingredients.read().await;
-        Ok(ingredients.values().filter(|i| i.is_public).cloned().collect())
+        let filtered: Vec<Ingredient> = ingredients.values().filter(|i| i.is_public).cloned().collect();
+        let total = filtered.len() as u64;
+        Ok((filtered, total))
     }
 
     async fn exists_by_name_and_creator(&self, name: &str, user_id: Uuid) -> DomainResult<bool> {
@@ -188,12 +207,12 @@ impl TestFixture {
         let auth_state = self.auth_state.clone();
 
         Router::new()
-            .route("/ingredients", post(IngredientHandler::<MockIngredientRepository>::create_ingredient))
-            .route("/ingredients", get(IngredientHandler::<MockIngredientRepository>::list_ingredients))
-            .route("/ingredients/:id", get(IngredientHandler::<MockIngredientRepository>::get_ingredient))
-            .route("/ingredients/:id", put(IngredientHandler::<MockIngredientRepository>::update_ingredient))
-            .route("/ingredients/:id", delete(IngredientHandler::<MockIngredientRepository>::delete_ingredient))
-            .route("/ingredients/:id/visibility", patch(IngredientHandler::<MockIngredientRepository>::toggle_visibility))
+            .route("/ingredients", post(create_ingredient))
+            .route("/ingredients", get(list_ingredients))
+            .route("/ingredients/:id", get(get_ingredient))
+            .route("/ingredients/:id", put(update_ingredient))
+            .route("/ingredients/:id", delete(delete_ingredient))
+            .route("/ingredients/:id/visibility", patch(toggle_visibility))
             .layer(axum::middleware::from_fn_with_state(
                 auth_state.clone(),
                 jwt_auth_middleware,
