@@ -320,6 +320,55 @@ pub async fn list_ingredients(
     Ok(Json(PaginatedResponse::new(ingredients, total, &pagination)))
 }
 
+/// 获取当前用户创建的食材列表
+#[utoipa::path(
+    get,
+    path = "/api/ingredients/mine",
+    params(PaginationParams),
+    responses(
+        (status = 200, description = "获取成功", body = PaginatedResponse<Ingredient>),
+        (status = 401, description = "未认证")
+    ),
+    security(("bearer_auth" = [])),
+    tag = "食材管理"
+)]
+pub async fn list_my_ingredients(
+    AuthenticatedUserId(user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+    Query(pagination): Query<PaginationParams>,
+) -> Result<Json<PaginatedResponse<Ingredient>>, ApiError> {
+    let user_id = Uuid::parse_str(&user_id_str)
+        .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
+
+    let pagination = pagination.normalized();
+    let (ingredients, total) = handler.repository.find_by_creator(user_id, &pagination).await?;
+
+    Ok(Json(PaginatedResponse::new(ingredients, total, &pagination)))
+}
+
+/// 获取公开食材列表
+#[utoipa::path(
+    get,
+    path = "/api/ingredients/public",
+    params(PaginationParams),
+    responses(
+        (status = 200, description = "获取成功", body = PaginatedResponse<Ingredient>),
+        (status = 401, description = "未认证")
+    ),
+    security(("bearer_auth" = [])),
+    tag = "食材管理"
+)]
+pub async fn list_public_ingredients(
+    AuthenticatedUserId(_user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+    Query(pagination): Query<PaginationParams>,
+) -> Result<Json<PaginatedResponse<Ingredient>>, ApiError> {
+    let pagination = pagination.normalized();
+    let (ingredients, total) = handler.repository.find_public(&pagination).await?;
+
+    Ok(Json(PaginatedResponse::new(ingredients, total, &pagination)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
