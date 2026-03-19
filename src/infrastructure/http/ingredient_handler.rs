@@ -20,7 +20,7 @@ use crate::application::ingredient::{
     NutritionInfoInput,
 };
 use crate::domain::ingredient::{
-    entity::Ingredient,
+    entity::{Ingredient, IngredientCategory},
     repository::IngredientRepository,
 };
 use crate::domain::shared::pagination::{PaginationParams, PaginatedResponse};
@@ -34,7 +34,7 @@ pub struct CreateIngredientRequest {
     /// 食材名称
     pub name: String,
     /// 分类
-    pub category: String,
+    pub category: IngredientCategory,
     /// 保质期（天）
     pub shelf_life_days: Option<u32>,
     /// 营养信息
@@ -47,7 +47,7 @@ pub struct UpdateIngredientRequest {
     /// 食材名称
     pub name: Option<String>,
     /// 分类
-    pub category: Option<String>,
+    pub category: Option<IngredientCategory>,
     /// 保质期（天）
     pub shelf_life_days: Option<u32>,
     /// 营养信息

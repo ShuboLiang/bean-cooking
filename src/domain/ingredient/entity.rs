@@ -62,14 +62,14 @@ impl IngredientCategory {
     }
 }
 
-// 自定义反序列化支持
+// 自定义反序列化支持：兼容多种格式（中文、英文、snake_case）
 impl<'de> Deserialize<'de> for IngredientCategory {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
     where
         D: Deserializer<'de>,
     {
         let s = String::deserialize(deserializer)?;
-        Self::from_str(&s).map_err(serde::de::Error::custom)
+        Self::from_str(&s).map_err(|e| serde::de::Error::custom(e.to_string()))
     }
 }
 
@@ -129,10 +129,10 @@ impl Ingredient {
     /// ```
     pub fn new(
         name: String,
-        category: String,
+        category: IngredientCategory,
         shelf_life_days: Option<u32>,
         nutrition_info: Option<NutritionInfo>,
-        created_by: Uuid,  // 新增参数
+        created_by: Uuid,
     ) -> Result<Self> {
         // 使用共享的验证函数
         validation::validate_name_not_empty(&name, ingredient::NAME_EMPTY)?;

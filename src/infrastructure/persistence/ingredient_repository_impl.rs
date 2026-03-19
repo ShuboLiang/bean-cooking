@@ -25,14 +25,12 @@ impl IngredientRepositoryImpl {
         Self { db }
     }
 
-    /// 辅助函数：安全地将 Decimal 转换为 f32（避免字符串转换）
+    /// 辅助函数：安全地将 Decimal 转换为 f32
     #[inline]
     fn decimal_to_f32(d: &sea_orm::prelude::Decimal) -> f32 {
-        // 使用 Decimal 的 to_f32 方法（如果可用）或回退到字符串转换
-        // sea-orm Decimal 基于 rust_decimal，通常提供 to_f32 方法
-        d.to_f32().unwrap_or_else(|_| {
-            // 如果转换失败（超出范围），记录警告并返回 0.0
-            tracing::warn!("Decimal 值 {} 超出 f32 范围，使用 0.0 代替", d);
+        // 通过字符串转换，避免引入 num_traits 依赖
+        d.to_string().parse().unwrap_or_else(|e| {
+            tracing::warn!("Decimal 值 {} 转 f32 失败: {}, 使用 0.0 代替", d, e);
             0.0
         })
     }

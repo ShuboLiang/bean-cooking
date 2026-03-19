@@ -5,8 +5,13 @@ use crate::domain::ingredient::{
     repository::IngredientRepository,
 };
 use crate::domain::user::value_objects::PantryItem;
-use crate::domain::shared::errors::{DomainError, Result};
-use crate::domain::shared::pagination::PaginationParams;
+use crate::domain::shared::errors::Result;
+
+#[cfg(test)]
+use crate::domain::ingredient::entity::IngredientCategory;
+#[cfg(test)]
+use crate::domain::shared::errors::DomainError;
+#[cfg(test)]
 use uuid::Uuid;
 
 pub struct QuickCreateAndAddToPantryUseCase<R: IngredientRepository> {
@@ -82,6 +87,7 @@ impl<R: IngredientRepository> QuickCreateAndAddToPantryUseCase<R> {
 mod tests {
     use super::*;
     use crate::domain::ingredient::repository::IngredientRepository;
+    use crate::domain::shared::pagination::PaginationParams;
     use std::sync::Arc;
     use tokio::sync::RwLock;
 
@@ -164,6 +170,14 @@ mod tests {
                 .iter()
                 .any(|ing| ing.name == name && ing.created_by == user_id))
         }
+
+        async fn find_by_name_and_creator(&self, name: &str, user_id: Uuid) -> Result<Option<Ingredient>> {
+            let ingredients = self.ingredients.read().await;
+            Ok(ingredients
+                .iter()
+                .find(|ing| ing.name == name && ing.created_by == user_id)
+                .cloned())
+        }
     }
 
     #[tokio::test]
@@ -175,7 +189,7 @@ mod tests {
         // 创建已存在的食材
         let existing_ingredient = Ingredient::new(
             "Tomato".to_string(),
-            "Vegetable".to_string(),
+            IngredientCategory::蔬菜,
             Some(7),
             None,
             user_id,
@@ -186,7 +200,7 @@ mod tests {
         let use_case = QuickCreateAndAddToPantryUseCase::new(repo);
         let cmd = QuickCreateAndAddToPantryCommand {
             ingredient_name: "Tomato".to_string(),
-            category: "Vegetable".to_string(),
+            category: IngredientCategory::蔬菜,
             amount: 2.0,
             unit: "kg".to_string(),
             user_id,
@@ -227,7 +241,7 @@ mod tests {
 
         let cmd = QuickCreateAndAddToPantryCommand {
             ingredient_name: "Onion".to_string(),
-            category: "Vegetable".to_string(),
+            category: IngredientCategory::蔬菜,
             amount: 1.5,
             unit: "kg".to_string(),
             user_id,
@@ -241,7 +255,7 @@ mod tests {
         let (ingredient, pantry_item, event) = result.unwrap();
 
         assert_eq!(ingredient.name, "Onion");
-        assert_eq!(ingredient.category, "Vegetable");
+        assert_eq!(ingredient.category, IngredientCategory::蔬菜);
         assert_eq!(pantry_item.amount, 1.5);
         assert_eq!(pantry_item.unit, "kg");
         assert!(pantry_item.expires_at.is_none());
@@ -269,7 +283,7 @@ mod tests {
 
         let cmd = QuickCreateAndAddToPantryCommand {
             ingredient_name: "   ".to_string(), // 仅包含空格
-            category: "Vegetable".to_string(),
+            category: IngredientCategory::蔬菜,
             amount: 1.0,
             unit: "kg".to_string(),
             user_id,
@@ -297,7 +311,7 @@ mod tests {
 
         let cmd = QuickCreateAndAddToPantryCommand {
             ingredient_name: "Tomato".to_string(),
-            category: "Vegetable".to_string(),
+            category: IngredientCategory::蔬菜,
             amount: 0.0, // 无效金额
             unit: "kg".to_string(),
             user_id,

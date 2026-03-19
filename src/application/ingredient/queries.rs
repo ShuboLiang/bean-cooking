@@ -58,7 +58,7 @@ impl From<crate::domain::ingredient::entity::Ingredient> for IngredientSummary {
         Self {
             id: ingredient.id,
             name: ingredient.name,
-            category: ingredient.category,
+            category: ingredient.category.display_name().to_string(),
             is_public: ingredient.is_public,
             is_owner: false, // 需要在用例中设置
         }
@@ -70,7 +70,7 @@ impl From<crate::domain::ingredient::entity::Ingredient> for IngredientDetailRes
         Self {
             id: ingredient.id,
             name: ingredient.name,
-            category: ingredient.category,
+            category: ingredient.category.display_name().to_string(),
             shelf_life_days: ingredient.shelf_life_days,
             nutrition_info: ingredient.nutrition_info.map(|ni| NutritionInfoOutput {
                 calories_per_100g: ni.calories_per_100g,

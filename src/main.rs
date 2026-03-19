@@ -1,5 +1,5 @@
-mod domain;
 mod application;
+mod domain;
 mod infrastructure;
 
 use infrastructure::config::{establish_connection, JwtConfig};
@@ -20,8 +20,8 @@ async fn main() -> anyhow::Result<()> {
     dotenv::dotenv().ok();
 
     // 加载 JWT 配置
-    let jwt_config = JwtConfig::from_env()
-        .map_err(|e| anyhow::anyhow!("JWT 配置加载失败: {}", e))?;
+    let jwt_config =
+        JwtConfig::from_env().map_err(|e| anyhow::anyhow!("JWT 配置加载失败: {}", e))?;
     tracing::info!("✅ JWT 配置加载成功");
 
     // 建立数据库连接

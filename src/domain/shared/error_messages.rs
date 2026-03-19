@@ -24,7 +24,7 @@ pub mod ingredient {
 
     /// 构建已存在错误消息
     pub fn already_exists(name: &str) -> String {
-        format!(ALREADY_EXISTS_TEMPLATE, name)
+        format!("食材 '{}' 已存在", name)
     }
 }
 
@@ -46,7 +46,7 @@ pub mod recipe {
     pub const NAME_EMPTY: &str = "菜谱名称不能为空";
 
     pub fn already_exists(name: &str) -> String {
-        format!(ALREADY_EXISTS_TEMPLATE, name)
+        format!("菜谱 '{}' 已存在", name)
     }
 }
 
