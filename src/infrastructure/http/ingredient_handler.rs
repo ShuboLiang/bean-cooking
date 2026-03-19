@@ -5,7 +5,7 @@ use axum::{
 };
 use serde::Deserialize;
 use std::sync::Arc;
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::application::ingredient::{
@@ -59,6 +59,17 @@ pub struct UpdateIngredientRequest {
 pub struct ToggleVisibilityRequest {
     /// 是否公开
     pub is_public: bool,
+}
+
+/// 食材列表查询参数
+#[derive(Debug, Deserialize, ToSchema, IntoParams)]
+pub struct ListIngredientsQuery {
+    /// 页码，从 1 开始
+    pub page: Option<u64>,
+    /// 每页条数
+    pub page_size: Option<u64>,
+    /// 按分类筛选（可选）
+    pub category: Option<String>,
 }
 
 /// 食材 API Handler
@@ -276,7 +287,7 @@ pub async fn get_ingredient(
     get,
     path = "/api/ingredients",
     params(
-        PaginationParams
+        ListIngredientsQuery
     ),
     responses(
         (status = 200, description = "获取成功", body = PaginatedResponse<Ingredient>),
@@ -290,13 +301,21 @@ pub async fn get_ingredient(
 pub async fn list_ingredients(
     AuthenticatedUserId(user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
-    Query(pagination): Query<PaginationParams>,
+    Query(query): Query<ListIngredientsQuery>,
 ) -> Result<Json<PaginatedResponse<Ingredient>>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
-    let pagination = pagination.normalized();
-    let (ingredients, total) = handler.repository.find_visible_by_user(user_id, &pagination).await?;
+    let pagination = PaginationParams {
+        page: query.page.unwrap_or(1),
+        page_size: query.page_size.unwrap_or(20),
+    }.normalized();
+
+    let (ingredients, total) = if let Some(category) = &query.category {
+        handler.repository.find_by_category(category, &pagination).await?
+    } else {
+        handler.repository.find_visible_by_user(user_id, &pagination).await?
+    };
 
     Ok(Json(PaginatedResponse::new(ingredients, total, &pagination)))
 }
