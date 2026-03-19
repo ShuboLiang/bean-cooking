@@ -178,6 +178,10 @@ mod tests {
                 .find(|ing| ing.name == name && ing.created_by == user_id)
                 .cloned())
         }
+
+        async fn search_by_name(&self, _keyword: &str, _user_id: Uuid, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+            Ok((Vec::new(), 0))
+        }
     }
 
     #[tokio::test]

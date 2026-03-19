@@ -31,4 +31,7 @@ pub trait IngredientRepository: Send + Sync {
 
     /// 根据名称和创建者查找食材（避免加载全部后内存过滤）
     async fn find_by_name_and_creator(&self, name: &str, user_id: Uuid) -> Result<Option<Ingredient>>;
+
+    /// 按名称模糊搜索食材
+    async fn search_by_name(&self, keyword: &str, user_id: Uuid, pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)>;
 }

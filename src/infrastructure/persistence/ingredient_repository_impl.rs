@@ -240,4 +240,15 @@ impl IngredientRepository for IngredientRepositoryImpl {
 
         Ok(result.map(Self::db_to_domain))
     }
+
+    async fn search_by_name(&self, keyword: &str, user_id: Uuid, pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        let query = ingredients::Entity::find()
+            .filter(ingredients::Column::Name.contains(keyword))
+            .filter(
+                ingredients::Column::CreatedBy.eq(user_id)
+                    .or(ingredients::Column::IsPublic.eq(true)),
+            );
+
+        self.paginate_query(query, pagination).await
+    }
 }

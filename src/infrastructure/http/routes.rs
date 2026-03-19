@@ -22,6 +22,7 @@ use crate::infrastructure::http::{
         list_ingredients,
         list_my_ingredients,
         list_public_ingredients,
+        search_ingredients,
     },
     user_handler::{
         UserHandler,
@@ -74,6 +75,7 @@ impl utoipa::Modify for SecurityAddon {
         crate::infrastructure::http::ingredient_handler::list_ingredients,
         crate::infrastructure::http::ingredient_handler::list_my_ingredients,
         crate::infrastructure::http::ingredient_handler::list_public_ingredients,
+        crate::infrastructure::http::ingredient_handler::search_ingredients,
         crate::infrastructure::http::user_handler::register_user,
         crate::infrastructure::http::user_handler::login_user,
     ),
@@ -160,6 +162,7 @@ pub fn create_routes(state: AppState) -> Router {
         .route("/api/ingredients", get(list_ingredients))
         .route("/api/ingredients/mine", get(list_my_ingredients))
         .route("/api/ingredients/public", get(list_public_ingredients))
+        .route("/api/ingredients/search", get(search_ingredients))
         .route("/api/ingredients/:id", get(get_ingredient))
         .route("/api/ingredients/:id", put(update_ingredient))
         .route("/api/ingredients/:id", delete(delete_ingredient))

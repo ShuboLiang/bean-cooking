@@ -132,6 +132,14 @@ impl IngredientRepository for MockIngredientRepository {
         }
         Ok(self.name_exists)
     }
+
+    async fn find_by_name_and_creator(&self, _name: &str, _user_id: Uuid) -> Result<Option<Ingredient>> {
+        Ok(None)
+    }
+
+    async fn search_by_name(&self, _keyword: &str, _user_id: Uuid, _pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
+        Ok((Vec::new(), 0))
+    }
 }
 
 /// Helper function to create a valid command for testing

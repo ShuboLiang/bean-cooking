@@ -61,6 +61,17 @@ pub struct ToggleVisibilityRequest {
     pub is_public: bool,
 }
 
+/// 搜索食材查询参数
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct SearchIngredientsQuery {
+    /// 搜索关键词
+    pub name: String,
+    /// 页码，从 1 开始
+    pub page: Option<u64>,
+    /// 每页条数
+    pub page_size: Option<u64>,
+}
+
 /// 食材列表查询参数
 #[derive(Debug, Deserialize, ToSchema, IntoParams)]
 pub struct ListIngredientsQuery {
@@ -365,6 +376,36 @@ pub async fn list_public_ingredients(
 ) -> Result<Json<PaginatedResponse<Ingredient>>, ApiError> {
     let pagination = pagination.normalized();
     let (ingredients, total) = handler.repository.find_public(&pagination).await?;
+
+    Ok(Json(PaginatedResponse::new(ingredients, total, &pagination)))
+}
+
+/// 搜索食材
+#[utoipa::path(
+    get,
+    path = "/api/ingredients/search",
+    params(SearchIngredientsQuery),
+    responses(
+        (status = 200, description = "获取成功", body = PaginatedResponse<Ingredient>),
+        (status = 401, description = "未认证")
+    ),
+    security(("bearer_auth" = [])),
+    tag = "食材管理"
+)]
+pub async fn search_ingredients(
+    AuthenticatedUserId(user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+    Query(query): Query<SearchIngredientsQuery>,
+) -> Result<Json<PaginatedResponse<Ingredient>>, ApiError> {
+    let user_id = Uuid::parse_str(&user_id_str)
+        .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
+
+    let pagination = PaginationParams {
+        page: query.page.unwrap_or(1),
+        page_size: query.page_size.unwrap_or(20),
+    }.normalized();
+
+    let (ingredients, total) = handler.repository.search_by_name(&query.name, user_id, &pagination).await?;
 
     Ok(Json(PaginatedResponse::new(ingredients, total, &pagination)))
 }

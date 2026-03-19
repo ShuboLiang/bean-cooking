@@ -135,6 +135,18 @@ impl IngredientRepository for MockIngredientRepository {
             .values()
             .any(|i| i.name == name && i.created_by == user_id))
     }
+
+    async fn find_by_name_and_creator(&self, name: &str, user_id: Uuid) -> DomainResult<Option<Ingredient>> {
+        let ingredients = self.ingredients.read().await;
+        Ok(ingredients
+            .values()
+            .find(|i| i.name == name && i.created_by == user_id)
+            .cloned())
+    }
+
+    async fn search_by_name(&self, _keyword: &str, _user_id: Uuid, _pagination: &PaginationParams) -> DomainResult<(Vec<Ingredient>, u64)> {
+        Ok((Vec::new(), 0))
+    }
 }
 
 /// Test fixture setup
