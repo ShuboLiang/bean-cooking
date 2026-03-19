@@ -62,7 +62,7 @@ pub struct ToggleVisibilityRequest {
 }
 
 /// 搜索食材查询参数
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, ToSchema)]
 pub struct SearchIngredientsQuery {
     /// 搜索关键词
     pub name: String,

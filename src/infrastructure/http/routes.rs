@@ -42,6 +42,7 @@ use crate::infrastructure::crypto::BcryptJwtAdapter;
 use crate::domain::ingredient::entity::Ingredient;
 use crate::infrastructure::http::ingredient_handler::{
     CreateIngredientRequest, UpdateIngredientRequest, ToggleVisibilityRequest,
+    ListIngredientsQuery, SearchIngredientsQuery,
 };
 use crate::infrastructure::http::error::ApiError;
 use crate::domain::shared::pagination::{PaginationParams, PaginatedResponse};
@@ -97,6 +98,9 @@ impl utoipa::Modify for SecurityAddon {
             UserResponse,
             crate::infrastructure::http::ingredient_handler::QuickCreateAndAddToPantryRequest,
             crate::infrastructure::http::ingredient_handler::QuickCreateAndAddToPantryResponse,
+            ListIngredientsQuery,
+            SearchIngredientsQuery,
+            crate::domain::user::value_objects::PantryItem,
         )
     ),
     modifiers(&SecurityAddon),
