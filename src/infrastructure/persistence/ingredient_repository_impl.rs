@@ -6,7 +6,7 @@ use sea_orm::{
 use uuid::Uuid;
 
 use crate::domain::ingredient::{
-    entity::Ingredient,
+    entity::{Ingredient, IngredientCategory},
     repository::IngredientRepository,
     value_objects::NutritionInfo,
 };
@@ -25,25 +25,46 @@ impl IngredientRepositoryImpl {
         Self { db }
     }
 
+    /// 辅助函数：安全地将 Decimal 转换为 f32（避免字符串转换）
+    #[inline]
+    fn decimal_to_f32(d: &sea_orm::prelude::Decimal) -> f32 {
+        // 使用 Decimal 的 to_f32 方法（如果可用）或回退到字符串转换
+        // sea-orm Decimal 基于 rust_decimal，通常提供 to_f32 方法
+        d.to_f32().unwrap_or_else(|_| {
+            // 如果转换失败（超出范围），记录警告并返回 0.0
+            tracing::warn!("Decimal 值 {} 超出 f32 范围，使用 0.0 代替", d);
+            0.0
+        })
+    }
+
+    /// 辅助函数：将 Option<Decimal> 转换为 Option<f32>
+    #[inline]
+    fn decimal_to_f32_opt(d: Option<sea_orm::prelude::Decimal>) -> Option<f32> {
+        d.as_ref().map(|d| Self::decimal_to_f32(d))
+    }
+
+    /// 辅助函数：将 Option<Decimal> 转换为 f32（默认 0.0）
+    #[inline]
+    fn decimal_to_f32_unwrap(d: Option<sea_orm::prelude::Decimal>) -> f32 {
+        Self::decimal_to_f32_opt(d).unwrap_or(0.0)
+    }
+
     /// 将领域模型转换为数据库模型
     fn domain_to_db(ingredient: &Ingredient) -> ingredients::ActiveModel {
+        // 安全转换 f32 到 Decimal（使用 from_f32_retain 避免精度丢失）
+        let to_decimal = |value: f32| -> Option<sea_orm::prelude::Decimal> {
+            sea_orm::prelude::Decimal::from_f32_retain(value)
+        };
+
         ingredients::ActiveModel {
             id: Set(ingredient.id),
             name: Set(ingredient.name.clone()),
-            category: Set(ingredient.category.clone()),
+            category: Set(ingredient.category.display_name().to_string()),
             shelf_life_days: Set(ingredient.shelf_life_days.map(|d| d as i32)),
-            calories_per_100g: Set(ingredient.nutrition_info.as_ref().map(|n| {
-                sea_orm::prelude::Decimal::from_f32_retain(n.calories_per_100g).unwrap_or_default()
-            })),
-            protein: Set(ingredient.nutrition_info.as_ref().map(|n| {
-                sea_orm::prelude::Decimal::from_f32_retain(n.protein).unwrap_or_default()
-            })),
-            fat: Set(ingredient.nutrition_info.as_ref().map(|n| {
-                sea_orm::prelude::Decimal::from_f32_retain(n.fat).unwrap_or_default()
-            })),
-            carbohydrates: Set(ingredient.nutrition_info.as_ref().map(|n| {
-                sea_orm::prelude::Decimal::from_f32_retain(n.carbohydrates).unwrap_or_default()
-            })),
+            calories_per_100g: Set(ingredient.nutrition_info.as_ref().and_then(|n| to_decimal(n.calories_per_100g))),
+            protein: Set(ingredient.nutrition_info.as_ref().and_then(|n| to_decimal(n.protein))),
+            fat: Set(ingredient.nutrition_info.as_ref().and_then(|n| to_decimal(n.fat))),
+            carbohydrates: Set(ingredient.nutrition_info.as_ref().and_then(|n| to_decimal(n.carbohydrates))),
             created_at: Set(ingredient.created_at),
             created_by: Set(ingredient.created_by),
             is_public: Set(ingredient.is_public),
@@ -54,28 +75,26 @@ impl IngredientRepositoryImpl {
     fn db_to_domain(model: ingredients::Model) -> Ingredient {
         let nutrition_info = if model.calories_per_100g.is_some() {
             Some(NutritionInfo {
-                calories_per_100g: model
-                    .calories_per_100g
-                    .map(|d| d.to_string().parse().unwrap_or(0.0))
-                    .unwrap_or(0.0),
-                protein: model
-                    .protein
-                    .map(|d| d.to_string().parse().unwrap_or(0.0))
-                    .unwrap_or(0.0),
-                fat: model.fat.map(|d| d.to_string().parse().unwrap_or(0.0)).unwrap_or(0.0),
-                carbohydrates: model
-                    .carbohydrates
-                    .map(|d| d.to_string().parse().unwrap_or(0.0))
-                    .unwrap_or(0.0),
+                calories_per_100g: Self::decimal_to_f32_unwrap(model.calories_per_100g),
+                protein: Self::decimal_to_f32_unwrap(model.protein),
+                fat: Self::decimal_to_f32_unwrap(model.fat),
+                carbohydrates: Self::decimal_to_f32_unwrap(model.carbohydrates),
             })
         } else {
             None
         };
 
+        // 将字符串转换为 IngredientCategory 枚举
+        let category = IngredientCategory::from_str(&model.category)
+            .unwrap_or_else(|_| {
+                tracing::warn!("无效的食材分类: {}, 使用默认值", model.category);
+                IngredientCategory::其他
+            });
+
         Ingredient {
             id: model.id,
             name: model.name,
-            category: model.category,
+            category,
             shelf_life_days: model.shelf_life_days.map(|d| d as u32),
             nutrition_info,
             created_at: model.created_at,
@@ -113,10 +132,26 @@ impl IngredientRepository for IngredientRepositoryImpl {
     async fn save(&self, ingredient: &Ingredient) -> Result<()> {
         let active_model = Self::domain_to_db(ingredient);
 
-        active_model
-            .insert(&self.db)
+        // 检查记录是否已存在，选择使用 update 或 insert
+        let exists = ingredients::Entity::find_by_id(ingredient.id)
+            .one(&self.db)
             .await
-            .map_err(|e| DomainError::Database(format!("保存食材失败: {}", e)))?;
+            .map_err(|e| DomainError::Database(format!("检查食材存在性失败: {}", e)))?
+            .is_some();
+
+        if exists {
+            // 使用 update 更新已存在的记录
+            active_model
+                .update(&self.db)
+                .await
+                .map_err(|e| DomainError::Database(format!("更新食材失败: {}", e)))?;
+        } else {
+            // 使用 insert 插入新记录
+            active_model
+                .insert(&self.db)
+                .await
+                .map_err(|e| DomainError::Database(format!("创建食材失败: {}", e)))?;
+        }
 
         Ok(())
     }
@@ -195,5 +230,16 @@ impl IngredientRepository for IngredientRepositoryImpl {
             .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
 
         Ok(result.is_some())
+    }
+
+    async fn find_by_name_and_creator(&self, name: &str, user_id: Uuid) -> Result<Option<Ingredient>> {
+        let result = ingredients::Entity::find()
+            .filter(ingredients::Column::Name.eq(name))
+            .filter(ingredients::Column::CreatedBy.eq(user_id))
+            .one(&self.db)
+            .await
+            .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
+
+        Ok(result.map(Self::db_to_domain))
     }
 }

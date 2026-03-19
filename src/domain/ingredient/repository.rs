@@ -28,4 +28,7 @@ pub trait IngredientRepository: Send + Sync {
 
     /// 检查食材名称是否已存在(针对同一用户)
     async fn exists_by_name_and_creator(&self, name: &str, user_id: Uuid) -> Result<bool>;
+
+    /// 根据名称和创建者查找食材（避免加载全部后内存过滤）
+    async fn find_by_name_and_creator(&self, name: &str, user_id: Uuid) -> Result<Option<Ingredient>>;
 }

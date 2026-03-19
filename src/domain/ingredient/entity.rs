@@ -1,9 +1,77 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, Deserializer};
 use utoipa::ToSchema;
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
 use crate::domain::ingredient::value_objects::NutritionInfo;
 use crate::domain::shared::errors::Result;
+use crate::domain::shared::error_messages::ingredient;
+use crate::domain::shared::validation;
+
+/// 食材分类枚举
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum IngredientCategory {
+    /// 蔬菜类
+    蔬菜,
+    /// 肉类
+    肉类,
+    /// 海鲜类
+    海鲜,
+    /// 蛋奶类
+    蛋奶,
+    /// 调料类
+    调料,
+    /// 主食类
+    主食,
+    /// 水果类
+    水果,
+    /// 其他
+    其他,
+}
+
+impl IngredientCategory {
+    /// 获取分类的显示名称
+    pub fn display_name(&self) -> &'static str {
+        match self {
+            Self::蔬菜 => "蔬菜",
+            Self::肉类 => "肉类",
+            Self::海鲜 => "海鲜",
+            Self::蛋奶 => "蛋奶",
+            Self::调料 => "调料",
+            Self::主食 => "主食",
+            Self::水果 => "水果",
+            Self::其他 => "其他",
+        }
+    }
+
+    /// 从字符串解析分类（支持多种格式）
+    pub fn from_str(s: &str) -> Result<Self> {
+        match s.trim() {
+            "蔬菜" | "vegetable" | "Vegetable" => Ok(Self::蔬菜),
+            "肉类" | "meat" | "Meat" => Ok(Self::肉类),
+            "海鲜" | "seafood" | "Seafood" => Ok(Self::海鲜),
+            "蛋奶" | "dairy_egg" | "DairyEgg" => Ok(Self::蛋奶),
+            "调料" | "seasoning" | "Seasoning" => Ok(Self::调料),
+            "主食" | "staple" | "Staple" => Ok(Self::主食),
+            "水果" | "fruit" | "Fruit" => Ok(Self::水果),
+            "其他" | "other" | "Other" => Ok(Self::其他),
+            _ => Err(crate::domain::shared::errors::DomainError::Validation(
+                format!("无效的食材分类: {}", s)
+            )),
+        }
+    }
+}
+
+// 自定义反序列化支持
+impl<'de> Deserialize<'de> for IngredientCategory {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let s = String::deserialize(deserializer)?;
+        Self::from_str(&s).map_err(serde::de::Error::custom)
+    }
+}
 
 /// 食材实体
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -13,7 +81,7 @@ pub struct Ingredient {
     /// 食材名称
     pub name: String,
     /// 分类
-    pub category: String,
+    pub category: IngredientCategory,
     /// 保质期（天）
     pub shelf_life_days: Option<u32>,
     /// 营养信息
@@ -24,19 +92,6 @@ pub struct Ingredient {
     pub is_public: bool,
     /// 创建时间
     pub created_at: DateTime<Utc>,
-}
-
-/// 食材分类枚举
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
-pub enum IngredientCategory {
-    蔬菜,
-    肉类,
-    海鲜,
-    蛋奶,
-    调料,
-    主食,
-    水果,
-    其他,
 }
 
 impl Ingredient {
@@ -79,11 +134,9 @@ impl Ingredient {
         nutrition_info: Option<NutritionInfo>,
         created_by: Uuid,  // 新增参数
     ) -> Result<Self> {
-        if name.trim().is_empty() {
-            return Err(crate::domain::shared::errors::DomainError::Validation(
-                "Ingredient name cannot be empty".to_string()
-            ));
-        }
+        // 使用共享的验证函数
+        validation::validate_name_not_empty(&name, ingredient::NAME_EMPTY)?;
+
         Ok(Self {
             id: Uuid::new_v4(),
             name,

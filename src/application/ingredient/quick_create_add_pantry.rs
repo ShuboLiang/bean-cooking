@@ -22,24 +22,12 @@ impl<R: IngredientRepository> QuickCreateAndAddToPantryUseCase<R> {
         &self,
         cmd: QuickCreateAndAddToPantryCommand,
     ) -> Result<(Ingredient, PantryItem, IngredientEvent)> {
-        // 1. 检查同用户是否已存在同名食材
-        let name_exists = self
+        // 1. 直接尝试查找现有食材（避免重复检查）
+        if let Some(existing_ingredient) = self
             .ingredient_repository
-            .exists_by_name_and_creator(&cmd.ingredient_name, cmd.user_id)
-            .await?;
-
-        // 2. 如果食材已存在，返回现有食材
-        if name_exists {
-            // 查找现有食材
-            let existing_ingredient = self
-                .find_by_name_and_creator(&cmd.ingredient_name, cmd.user_id)
-                .await?
-                .ok_or_else(|| {
-                    DomainError::NotFound(format!(
-                        "食材 '{}' 不存在",
-                        cmd.ingredient_name
-                    ))
-                })?;
+            .find_by_name_and_creator(&cmd.ingredient_name, cmd.user_id)
+            .await?
+        {
 
             // 创建 pantry item
             let pantry_item = PantryItem::new(
@@ -87,25 +75,6 @@ impl<R: IngredientRepository> QuickCreateAndAddToPantryUseCase<R> {
         };
 
         Ok((ingredient, pantry_item, event))
-    }
-
-    /// 辅助方法：根据名称和创建者查找食材
-    async fn find_by_name_and_creator(
-        &self,
-        name: &str,
-        user_id: Uuid,
-    ) -> Result<Option<Ingredient>> {
-        // 获取用户的所有食材
-        let user_ingredients = self
-            .ingredient_repository
-            .find_by_creator(user_id, &PaginationParams::default())
-            .await?
-            .0;
-
-        // 查找匹配名称的食材
-        Ok(user_ingredients
-            .into_iter()
-            .find(|ing| ing.name == name))
     }
 }
 

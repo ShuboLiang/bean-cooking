@@ -1,12 +1,13 @@
 use serde::Deserialize;
 use utoipa::ToSchema;
 use uuid::Uuid;
+use crate::domain::ingredient::entity::IngredientCategory;
 
 /// 创建食材命令
 #[derive(Debug, Deserialize)]
 pub struct CreateIngredientCommand {
     pub name: String,
-    pub category: String,
+    pub category: IngredientCategory,
     pub shelf_life_days: Option<u32>,
     pub nutrition_info: Option<NutritionInfoInput>,
     pub user_id: Uuid,
@@ -17,7 +18,7 @@ pub struct CreateIngredientCommand {
 pub struct UpdateIngredientCommand {
     pub ingredient_id: Uuid,
     pub name: Option<String>,
-    pub category: Option<String>,
+    pub category: Option<IngredientCategory>,
     pub shelf_life_days: Option<u32>,
     pub nutrition_info: Option<NutritionInfoInput>,
     pub user_id: Uuid,
@@ -42,7 +43,7 @@ pub struct DeleteIngredientCommand {
 #[derive(Debug, Deserialize)]
 pub struct QuickCreateAndAddToPantryCommand {
     pub ingredient_name: String,
-    pub category: String,
+    pub category: IngredientCategory,
     pub amount: f64,
     pub unit: String,
     pub user_id: Uuid,

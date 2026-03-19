@@ -7,6 +7,7 @@ pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: Uuid,
     pub name: String,
+    /// 存储分类的字符串表示（如："蔬菜", "肉类" 等）
     pub category: String,
     pub shelf_life_days: Option<i32>,
     pub calories_per_100g: Option<Decimal>,
