@@ -3,7 +3,7 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
@@ -26,7 +26,7 @@ use crate::domain::ingredient::{
 use crate::domain::shared::pagination::{PaginationParams, PaginatedResponse};
 use crate::infrastructure::http::auth_middleware::AuthenticatedUserId;
 use crate::infrastructure::http::error::ApiError;
-use crate::infrastructure::persistence::IngredientRepositoryImpl;
+use crate::infrastructure::persistence::{IngredientRepositoryImpl, PantryRepositoryImpl};
 
 /// 创建食材请求
 #[derive(Debug, Deserialize, ToSchema)]
@@ -90,10 +90,11 @@ pub struct IngredientHandler<R: IngredientRepository + Clone> {
     delete_use_case: DeleteIngredientUseCase<R>,
     toggle_visibility_use_case: ToggleIngredientVisibilityUseCase<R>,
     pub repository: R,
+    pub pantry_repository: PantryRepositoryImpl,
 }
 
 impl<R: IngredientRepository + Clone> IngredientHandler<R> {
-    pub fn new(repository: R) -> Self {
+    pub fn new(repository: R, pantry_repository: PantryRepositoryImpl) -> Self {
         let create_use_case = CreateIngredientUseCase::new(repository.clone());
         let update_use_case = UpdateIngredientUseCase::new(repository.clone());
         let delete_use_case = DeleteIngredientUseCase::new(repository.clone());
@@ -105,6 +106,7 @@ impl<R: IngredientRepository + Clone> IngredientHandler<R> {
             delete_use_case,
             toggle_visibility_use_case,
             repository,
+            pantry_repository,
         }
     }
 }
@@ -408,6 +410,67 @@ pub async fn search_ingredients(
     let (ingredients, total) = handler.repository.search_by_name(&query.name, user_id, &pagination).await?;
 
     Ok(Json(PaginatedResponse::new(ingredients, total, &pagination)))
+}
+
+/// 快速创建食材并添加到库存请求
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct QuickCreateAndAddToPantryRequest {
+    /// 食材名称
+    pub ingredient_name: String,
+    /// 分类
+    pub category: IngredientCategory,
+    /// 数量
+    pub amount: f32,
+    /// 单位
+    pub unit: String,
+}
+
+/// 快速创建食材并添加到库存响应
+#[derive(Debug, Serialize, ToSchema)]
+pub struct QuickCreateAndAddToPantryResponse {
+    pub ingredient: Ingredient,
+    pub pantry_item: crate::domain::user::value_objects::PantryItem,
+}
+
+/// 快速创建食材并添加到库存
+#[utoipa::path(
+    post,
+    path = "/api/ingredients/quick-add",
+    request_body = QuickCreateAndAddToPantryRequest,
+    responses(
+        (status = 200, description = "创建成功", body = QuickCreateAndAddToPantryResponse),
+        (status = 400, description = "请求参数错误"),
+        (status = 401, description = "未认证")
+    ),
+    security(("bearer_auth" = [])),
+    tag = "食材管理"
+)]
+pub async fn quick_create_add_pantry(
+    AuthenticatedUserId(user_id_str): AuthenticatedUserId,
+    State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
+    Json(req): Json<QuickCreateAndAddToPantryRequest>,
+) -> Result<Json<QuickCreateAndAddToPantryResponse>, ApiError> {
+    let user_id = Uuid::parse_str(&user_id_str)
+        .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
+
+    let cmd = crate::application::ingredient::QuickCreateAndAddToPantryCommand {
+        ingredient_name: req.ingredient_name,
+        category: req.category,
+        amount: req.amount,
+        unit: req.unit,
+        user_id,
+    };
+
+    let use_case = crate::application::ingredient::QuickCreateAndAddToPantryUseCase::new(
+        handler.repository.clone(),
+        handler.pantry_repository.clone(),
+    );
+    let (ingredient, pantry_item, _event) = use_case.execute(cmd).await?;
+
+    Ok(Json(QuickCreateAndAddToPantryResponse {
+        ingredient,
+        pantry_item,
+    }))
 }
 
 #[cfg(test)]

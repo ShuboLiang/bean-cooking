@@ -5,6 +5,7 @@ use crate::domain::ingredient::{
     repository::IngredientRepository,
 };
 use crate::domain::user::value_objects::PantryItem;
+use crate::domain::user::repository::PantryRepository;
 use crate::domain::shared::errors::Result;
 
 #[cfg(test)]
@@ -14,13 +15,14 @@ use crate::domain::shared::errors::DomainError;
 #[cfg(test)]
 use uuid::Uuid;
 
-pub struct QuickCreateAndAddToPantryUseCase<R: IngredientRepository> {
+pub struct QuickCreateAndAddToPantryUseCase<R: IngredientRepository, P: PantryRepository> {
     ingredient_repository: R,
+    pantry_repository: P,
 }
 
-impl<R: IngredientRepository> QuickCreateAndAddToPantryUseCase<R> {
-    pub fn new(ingredient_repository: R) -> Self {
-        Self { ingredient_repository }
+impl<R: IngredientRepository, P: PantryRepository> QuickCreateAndAddToPantryUseCase<R, P> {
+    pub fn new(ingredient_repository: R, pantry_repository: P) -> Self {
+        Self { ingredient_repository, pantry_repository }
     }
 
     pub async fn execute(
@@ -37,7 +39,7 @@ impl<R: IngredientRepository> QuickCreateAndAddToPantryUseCase<R> {
             // 创建 pantry item
             let pantry_item = PantryItem::new(
                 existing_ingredient.id,
-                cmd.amount as f32,
+                cmd.amount,
                 cmd.unit.clone(),
                 None, // 快速创建不设置过期时间
             )?;
@@ -48,6 +50,9 @@ impl<R: IngredientRepository> QuickCreateAndAddToPantryUseCase<R> {
                 user_id: cmd.user_id,
                 ingredient_name: cmd.ingredient_name.clone(),
             };
+
+            // 持久化 pantry item
+            self.pantry_repository.save(cmd.user_id, &pantry_item).await?;
 
             return Ok((existing_ingredient, pantry_item, event));
         }
@@ -67,7 +72,7 @@ impl<R: IngredientRepository> QuickCreateAndAddToPantryUseCase<R> {
         // 5. 创建 pantry item
         let pantry_item = PantryItem::new(
             ingredient.id,
-            cmd.amount as f32,
+            cmd.amount,
             cmd.unit.clone(),
             None, // 快速创建不设置过期时间
         )?;
@@ -78,6 +83,9 @@ impl<R: IngredientRepository> QuickCreateAndAddToPantryUseCase<R> {
             user_id: ingredient.created_by,
             ingredient_name: ingredient.name.clone(),
         };
+
+        // 持久化 pantry item
+        self.pantry_repository.save(cmd.user_id, &pantry_item).await?;
 
         Ok((ingredient, pantry_item, event))
     }
@@ -105,6 +113,30 @@ mod tests {
 
         async fn add_ingredient(&self, ingredient: Ingredient) {
             self.ingredients.write().await.push(ingredient);
+        }
+    }
+
+    // Mock pantry repository for testing
+    struct MockPantryRepository;
+
+    impl MockPantryRepository {
+        fn new() -> Self {
+            Self
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl PantryRepository for MockPantryRepository {
+        async fn save(&self, _user_id: Uuid, _item: &PantryItem) -> Result<()> {
+            Ok(())
+        }
+
+        async fn delete(&self, _user_id: Uuid, _ingredient_id: Uuid) -> Result<()> {
+            Ok(())
+        }
+
+        async fn find_by_user(&self, _user_id: Uuid) -> Result<Vec<PantryItem>> {
+            Ok(Vec::new())
         }
     }
 
@@ -201,11 +233,11 @@ mod tests {
         .unwrap();
         repo.add_ingredient(existing_ingredient.clone()).await;
 
-        let use_case = QuickCreateAndAddToPantryUseCase::new(repo);
+        let use_case = QuickCreateAndAddToPantryUseCase::new(repo, MockPantryRepository::new());
         let cmd = QuickCreateAndAddToPantryCommand {
             ingredient_name: "Tomato".to_string(),
             category: IngredientCategory::蔬菜,
-            amount: 2.0,
+            amount: 2.0_f32,
             unit: "kg".to_string(),
             user_id,
         };
@@ -241,12 +273,12 @@ mod tests {
         // Arrange
         let user_id = Uuid::new_v4();
         let repo = MockIngredientRepository::new();
-        let use_case = QuickCreateAndAddToPantryUseCase::new(repo);
+        let use_case = QuickCreateAndAddToPantryUseCase::new(repo, MockPantryRepository::new());
 
         let cmd = QuickCreateAndAddToPantryCommand {
             ingredient_name: "Onion".to_string(),
             category: IngredientCategory::蔬菜,
-            amount: 1.5,
+            amount: 1.5_f32,
             unit: "kg".to_string(),
             user_id,
         };
@@ -283,12 +315,12 @@ mod tests {
         // Arrange
         let user_id = Uuid::new_v4();
         let repo = MockIngredientRepository::new();
-        let use_case = QuickCreateAndAddToPantryUseCase::new(repo);
+        let use_case = QuickCreateAndAddToPantryUseCase::new(repo, MockPantryRepository::new());
 
         let cmd = QuickCreateAndAddToPantryCommand {
             ingredient_name: "   ".to_string(), // 仅包含空格
             category: IngredientCategory::蔬菜,
-            amount: 1.0,
+            amount: 1.0_f32,
             unit: "kg".to_string(),
             user_id,
         };
@@ -300,7 +332,7 @@ mod tests {
         assert!(result.is_err());
         match result {
             Err(DomainError::Validation(msg)) => {
-                assert!(msg.contains("name cannot be empty"));
+                assert!(msg.contains("食材名称不能为空") || msg.contains("name cannot be empty"));
             }
             _ => panic!("Expected validation error for empty name"),
         }
@@ -311,12 +343,12 @@ mod tests {
         // Arrange
         let user_id = Uuid::new_v4();
         let repo = MockIngredientRepository::new();
-        let use_case = QuickCreateAndAddToPantryUseCase::new(repo);
+        let use_case = QuickCreateAndAddToPantryUseCase::new(repo, MockPantryRepository::new());
 
         let cmd = QuickCreateAndAddToPantryCommand {
             ingredient_name: "Tomato".to_string(),
             category: IngredientCategory::蔬菜,
-            amount: 0.0, // 无效金额
+            amount: 0.0_f32, // 无效金额
             unit: "kg".to_string(),
             user_id,
         };

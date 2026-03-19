@@ -9,7 +9,7 @@ use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
 use crate::infrastructure::persistence::{
-    IngredientRepositoryImpl, RecipeRepositoryImpl, UserRepositoryImpl,
+    IngredientRepositoryImpl, RecipeRepositoryImpl, UserRepositoryImpl, PantryRepositoryImpl,
 };
 use crate::infrastructure::http::{
     ingredient_handler::{
@@ -23,6 +23,7 @@ use crate::infrastructure::http::{
         list_my_ingredients,
         list_public_ingredients,
         search_ingredients,
+        quick_create_add_pantry,
     },
     user_handler::{
         UserHandler,
@@ -76,6 +77,7 @@ impl utoipa::Modify for SecurityAddon {
         crate::infrastructure::http::ingredient_handler::list_my_ingredients,
         crate::infrastructure::http::ingredient_handler::list_public_ingredients,
         crate::infrastructure::http::ingredient_handler::search_ingredients,
+        crate::infrastructure::http::ingredient_handler::quick_create_add_pantry,
         crate::infrastructure::http::user_handler::register_user,
         crate::infrastructure::http::user_handler::login_user,
     ),
@@ -93,6 +95,8 @@ impl utoipa::Modify for SecurityAddon {
             RegisterUserResponse,
             LoginUserResponse,
             UserResponse,
+            crate::infrastructure::http::ingredient_handler::QuickCreateAndAddToPantryRequest,
+            crate::infrastructure::http::ingredient_handler::QuickCreateAndAddToPantryResponse,
         )
     ),
     modifiers(&SecurityAddon),
@@ -121,7 +125,8 @@ pub struct AppState {
 impl AppState {
     pub fn new(db: DatabaseConnection, jwt_config: JwtConfig) -> Self {
         let ingredient_repo = Arc::new(IngredientRepositoryImpl::new(db.clone()));
-        let ingredient_handler = Arc::new(IngredientHandler::new((*ingredient_repo).clone()));
+        let pantry_repo = PantryRepositoryImpl::new(db.clone());
+        let ingredient_handler = Arc::new(IngredientHandler::new((*ingredient_repo).clone(), pantry_repo));
 
         let user_repo = Arc::new(UserRepositoryImpl::new(db.clone()));
         let bcrypt_jwt = BcryptJwtAdapter::new(jwt_config.secret.clone());
@@ -163,6 +168,7 @@ pub fn create_routes(state: AppState) -> Router {
         .route("/api/ingredients/mine", get(list_my_ingredients))
         .route("/api/ingredients/public", get(list_public_ingredients))
         .route("/api/ingredients/search", get(search_ingredients))
+        .route("/api/ingredients/quick-add", post(quick_create_add_pantry))
         .route("/api/ingredients/:id", get(get_ingredient))
         .route("/api/ingredients/:id", put(update_ingredient))
         .route("/api/ingredients/:id", delete(delete_ingredient))

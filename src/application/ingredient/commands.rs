@@ -44,7 +44,7 @@ pub struct DeleteIngredientCommand {
 pub struct QuickCreateAndAddToPantryCommand {
     pub ingredient_name: String,
     pub category: IngredientCategory,
-    pub amount: f64,
+    pub amount: f32,
     pub unit: String,
     pub user_id: Uuid,
 }
