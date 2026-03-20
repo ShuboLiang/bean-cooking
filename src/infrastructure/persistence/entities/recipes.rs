@@ -5,13 +5,13 @@ use serde::{Deserialize, Serialize};
 #[sea_orm(table_name = "recipes")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
-    pub id: Uuid,
+    pub id: String,
     pub name: String,
     pub description: Option<String>,
     pub difficulty: String,
     pub cooking_time_minutes: i32,
     pub servings: i32,
-    pub created_by: Uuid,
+    pub created_by: String,
     pub created_at: DateTimeUtc,
     pub updated_at: DateTimeUtc,
 }

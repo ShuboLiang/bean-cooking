@@ -21,10 +21,10 @@ impl PantryRepositoryImpl {
 #[async_trait]
 impl PantryRepository for PantryRepositoryImpl {
     async fn save(&self, user_id: Uuid, item: &PantryItem) -> Result<()> {
-        // Check if pantry item already exists for this user+ingredient
+        // 检查该用户+食材的库存是否已存在
         let existing = user_pantries::Entity::find()
-            .filter(user_pantries::Column::UserId.eq(user_id))
-            .filter(user_pantries::Column::IngredientId.eq(item.ingredient_id))
+            .filter(user_pantries::Column::UserId.eq(user_id.to_string()))
+            .filter(user_pantries::Column::IngredientId.eq(item.ingredient_id.to_string()))
             .one(&self.db)
             .await
             .map_err(|e| DomainError::Database(format!("查询库存失败: {}", e)))?;
@@ -49,9 +49,9 @@ impl PantryRepository for PantryRepositoryImpl {
         } else {
             // Insert new pantry item
             let new_item = user_pantries::ActiveModel {
-                id: Set(Uuid::new_v4()),
-                user_id: Set(user_id),
-                ingredient_id: Set(item.ingredient_id),
+                id: Set(Uuid::new_v4().to_string()),
+                user_id: Set(user_id.to_string()),
+                ingredient_id: Set(item.ingredient_id.to_string()),
                 amount: Set(
                     sea_orm::prelude::Decimal::from_f32_retain(item.amount)
                         .unwrap_or_else(|| sea_orm::prelude::Decimal::from(0)),
@@ -71,8 +71,8 @@ impl PantryRepository for PantryRepositoryImpl {
 
     async fn delete(&self, user_id: Uuid, ingredient_id: Uuid) -> Result<()> {
         user_pantries::Entity::delete_many()
-            .filter(user_pantries::Column::UserId.eq(user_id))
-            .filter(user_pantries::Column::IngredientId.eq(ingredient_id))
+            .filter(user_pantries::Column::UserId.eq(user_id.to_string()))
+            .filter(user_pantries::Column::IngredientId.eq(ingredient_id.to_string()))
             .exec(&self.db)
             .await
             .map_err(|e| DomainError::Database(format!("删除库存失败: {}", e)))?;
@@ -82,7 +82,7 @@ impl PantryRepository for PantryRepositoryImpl {
 
     async fn find_by_user(&self, user_id: Uuid) -> Result<Vec<PantryItem>> {
         let results = user_pantries::Entity::find()
-            .filter(user_pantries::Column::UserId.eq(user_id))
+            .filter(user_pantries::Column::UserId.eq(user_id.to_string()))
             .all(&self.db)
             .await
             .map_err(|e| DomainError::Database(format!("查询库存失败: {}", e)))?;
@@ -92,7 +92,7 @@ impl PantryRepository for PantryRepositoryImpl {
             .map(|model| {
                 let amount: f32 = model.amount.to_string().parse().unwrap_or(0.0);
                 PantryItem {
-                    ingredient_id: model.ingredient_id,
+                    ingredient_id: model.ingredient_id.parse().unwrap_or_else(|_| Uuid::nil()),
                     amount,
                     unit: model.unit,
                     expires_at: model.expires_at,

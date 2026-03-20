@@ -5,9 +5,9 @@ use serde::{Deserialize, Serialize};
 #[sea_orm(table_name = "user_pantries")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
-    pub id: Uuid,
-    pub user_id: Uuid,
-    pub ingredient_id: Uuid,
+    pub id: String,
+    pub user_id: String,
+    pub ingredient_id: String,
     pub amount: Decimal,
     pub unit: String,
     pub expires_at: Option<DateTimeUtc>,

@@ -24,7 +24,7 @@ impl UserRepositoryImpl {
     /// 将领域模型转换为数据库模型
     fn domain_to_db(user: &User) -> users::ActiveModel {
         users::ActiveModel {
-            id: Set(user.id),
+            id: Set(user.id.to_string()),
             email: Set(user.email.value().to_string()),
             username: Set(user.username.clone()),
             password_hash: Set(user.password_hash.clone()),
@@ -37,7 +37,7 @@ impl UserRepositoryImpl {
     fn db_to_domain(model: users::Model) -> Result<User> {
         let email = Email::new(model.email)?;
         Ok(User {
-            id: model.id,
+            id: Uuid::parse_str(&model.id).map_err(|e| DomainError::Database(format!("解析用户ID失败: {}", e)))?,
             email,
             username: model.username,
             password_hash: model.password_hash,
@@ -62,7 +62,7 @@ impl UserRepository for UserRepositoryImpl {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<User>> {
-        let result = users::Entity::find_by_id(id)
+        let result = users::Entity::find_by_id(id.to_string())
             .one(&self.db)
             .await
             .map_err(|e| DomainError::Database(format!("查询用户失败: {}", e)))?;

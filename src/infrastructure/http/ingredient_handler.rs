@@ -9,21 +9,15 @@ use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::application::ingredient::{
-    CreateIngredientUseCase,
-    UpdateIngredientUseCase,
-    DeleteIngredientUseCase,
-    ToggleIngredientVisibilityUseCase,
-    CreateIngredientCommand,
-    UpdateIngredientCommand,
-    ToggleIngredientVisibilityCommand,
-    DeleteIngredientCommand,
-    NutritionInfoInput,
+    CreateIngredientCommand, CreateIngredientUseCase, DeleteIngredientCommand,
+    DeleteIngredientUseCase, NutritionInfoInput, ToggleIngredientVisibilityCommand,
+    ToggleIngredientVisibilityUseCase, UpdateIngredientCommand, UpdateIngredientUseCase,
 };
 use crate::domain::ingredient::{
     entity::{Ingredient, IngredientCategory},
     repository::IngredientRepository,
 };
-use crate::domain::shared::pagination::{PaginationParams, PaginatedResponse};
+use crate::domain::shared::pagination::{PaginatedResponse, PaginationParams};
 use crate::infrastructure::http::auth_middleware::AuthenticatedUserId;
 use crate::infrastructure::http::error::ApiError;
 use crate::infrastructure::persistence::{IngredientRepositoryImpl, PantryRepositoryImpl};
@@ -344,12 +338,17 @@ pub async fn get_ingredient(
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
-    let ingredient = handler.repository.find_by_id(id).await?
+    let ingredient = handler
+        .repository
+        .find_by_id(id)
+        .await?
         .ok_or_else(|| ApiError::NotFound("Ingredient not found".to_string()))?;
 
     // 检查用户是否可以查看该食材
     if !ingredient.can_view(user_id) {
-        return Err(ApiError::Forbidden("You don't have permission to view this ingredient".to_string()));
+        return Err(ApiError::Forbidden(
+            "You don't have permission to view this ingredient".to_string(),
+        ));
     }
 
     Ok(Json(ingredient.into()))
@@ -382,12 +381,19 @@ pub async fn list_ingredients(
     let pagination = PaginationParams {
         page: query.page.unwrap_or(1),
         page_size: query.page_size.unwrap_or(20),
-    }.normalized();
+    }
+    .normalized();
 
     let (ingredients, total) = if let Some(category) = &query.category {
-        handler.repository.find_by_category(category, &pagination).await?
+        handler
+            .repository
+            .find_by_category(category, &pagination)
+            .await?
     } else {
-        handler.repository.find_visible_by_user(user_id, &pagination).await?
+        handler
+            .repository
+            .find_visible_by_user(user_id, &pagination)
+            .await?
     };
 
     Ok(Json(PaginatedResponse::new(
@@ -418,7 +424,10 @@ pub async fn list_my_ingredients(
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
     let pagination = pagination.normalized();
-    let (ingredients, total) = handler.repository.find_by_creator(user_id, &pagination).await?;
+    let (ingredients, total) = handler
+        .repository
+        .find_by_creator(user_id, &pagination)
+        .await?;
 
     Ok(Json(PaginatedResponse::new(
         ingredients.into_iter().map(Into::into).collect(),
@@ -477,9 +486,13 @@ pub async fn search_ingredients(
     let pagination = PaginationParams {
         page: query.page.unwrap_or(1),
         page_size: query.page_size.unwrap_or(20),
-    }.normalized();
+    }
+    .normalized();
 
-    let (ingredients, total) = handler.repository.search_by_name(&query.name, user_id, &pagination).await?;
+    let (ingredients, total) = handler
+        .repository
+        .search_by_name(&query.name, user_id, &pagination)
+        .await?;
 
     Ok(Json(PaginatedResponse::new(
         ingredients.into_iter().map(Into::into).collect(),

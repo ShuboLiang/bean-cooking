@@ -55,7 +55,7 @@ impl IngredientRepositoryImpl {
         };
 
         ingredients::ActiveModel {
-            id: Set(ingredient.id),
+            id: Set(ingredient.id.to_string()),
             name: Set(ingredient.name.clone()),
             category: Set(ingredient.category.display_name().to_string()),
             shelf_life_days: Set(ingredient.shelf_life_days.map(|d| d as i32)),
@@ -64,7 +64,7 @@ impl IngredientRepositoryImpl {
             fat: Set(ingredient.nutrition_info.as_ref().and_then(|n| to_decimal(n.fat))),
             carbohydrates: Set(ingredient.nutrition_info.as_ref().and_then(|n| to_decimal(n.carbohydrates))),
             created_at: Set(ingredient.created_at),
-            created_by: Set(ingredient.created_by),
+            created_by: Set(ingredient.created_by.to_string()),
             is_public: Set(ingredient.is_public),
         }
     }
@@ -90,13 +90,13 @@ impl IngredientRepositoryImpl {
             });
 
         Ingredient {
-            id: model.id,
+            id: model.id.parse().unwrap_or_else(|_| Uuid::nil()),
             name: model.name,
             category,
             shelf_life_days: model.shelf_life_days.map(|d| d as u32),
             nutrition_info,
             created_at: model.created_at,
-            created_by: model.created_by,
+            created_by: model.created_by.parse().unwrap_or_else(|_| Uuid::nil()),
             is_public: model.is_public,
         }
     }
@@ -131,7 +131,7 @@ impl IngredientRepository for IngredientRepositoryImpl {
         let active_model = Self::domain_to_db(ingredient);
 
         // 检查记录是否已存在，选择使用 update 或 insert
-        let exists = ingredients::Entity::find_by_id(ingredient.id)
+        let exists = ingredients::Entity::find_by_id(ingredient.id.to_string())
             .one(&self.db)
             .await
             .map_err(|e| DomainError::Database(format!("检查食材存在性失败: {}", e)))?
@@ -155,7 +155,7 @@ impl IngredientRepository for IngredientRepositoryImpl {
     }
 
     async fn find_by_id(&self, id: Uuid) -> Result<Option<Ingredient>> {
-        let result = ingredients::Entity::find_by_id(id)
+        let result = ingredients::Entity::find_by_id(id.to_string())
             .one(&self.db)
             .await
             .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
@@ -164,7 +164,7 @@ impl IngredientRepository for IngredientRepositoryImpl {
     }
 
     async fn delete(&self, id: Uuid) -> Result<()> {
-        ingredients::Entity::delete_by_id(id)
+        ingredients::Entity::delete_by_id(id.to_string())
             .exec(&self.db)
             .await
             .map_err(|e| DomainError::Database(format!("删除食材失败: {}", e)))?;
@@ -198,7 +198,7 @@ impl IngredientRepository for IngredientRepositoryImpl {
         let query = ingredients::Entity::find()
             .filter(
                 ingredients::Column::CreatedBy
-                    .eq(user_id)
+                    .eq(user_id.to_string())
                     .or(ingredients::Column::IsPublic.eq(true)),
             );
 
@@ -207,7 +207,7 @@ impl IngredientRepository for IngredientRepositoryImpl {
 
     async fn find_by_creator(&self, user_id: Uuid, pagination: &PaginationParams) -> Result<(Vec<Ingredient>, u64)> {
         let query = ingredients::Entity::find()
-            .filter(ingredients::Column::CreatedBy.eq(user_id));
+            .filter(ingredients::Column::CreatedBy.eq(user_id.to_string()));
 
         self.paginate_query(query, pagination).await
     }
@@ -222,7 +222,7 @@ impl IngredientRepository for IngredientRepositoryImpl {
     async fn exists_by_name_and_creator(&self, name: &str, user_id: Uuid) -> Result<bool> {
         let result = ingredients::Entity::find()
             .filter(ingredients::Column::Name.eq(name))
-            .filter(ingredients::Column::CreatedBy.eq(user_id))
+            .filter(ingredients::Column::CreatedBy.eq(user_id.to_string()))
             .one(&self.db)
             .await
             .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
@@ -233,7 +233,7 @@ impl IngredientRepository for IngredientRepositoryImpl {
     async fn find_by_name_and_creator(&self, name: &str, user_id: Uuid) -> Result<Option<Ingredient>> {
         let result = ingredients::Entity::find()
             .filter(ingredients::Column::Name.eq(name))
-            .filter(ingredients::Column::CreatedBy.eq(user_id))
+            .filter(ingredients::Column::CreatedBy.eq(user_id.to_string()))
             .one(&self.db)
             .await
             .map_err(|e| DomainError::Database(format!("查询食材失败: {}", e)))?;
@@ -245,7 +245,7 @@ impl IngredientRepository for IngredientRepositoryImpl {
         let query = ingredients::Entity::find()
             .filter(ingredients::Column::Name.contains(keyword))
             .filter(
-                ingredients::Column::CreatedBy.eq(user_id)
+                ingredients::Column::CreatedBy.eq(user_id.to_string())
                     .or(ingredients::Column::IsPublic.eq(true)),
             );
 

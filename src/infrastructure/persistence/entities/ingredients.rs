@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 #[sea_orm(table_name = "ingredients")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
-    pub id: Uuid,
+    pub id: String,
     pub name: String,
     /// 存储分类的字符串表示（如："蔬菜", "肉类" 等）
     pub category: String,
@@ -15,7 +15,7 @@ pub struct Model {
     pub fat: Option<Decimal>,
     pub carbohydrates: Option<Decimal>,
     pub created_at: DateTimeUtc,
-    pub created_by: Uuid,
+    pub created_by: String,
     pub is_public: bool,
 }
 

@@ -5,8 +5,8 @@ use serde::{Deserialize, Serialize};
 #[sea_orm(table_name = "recipe_steps")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
-    pub id: Uuid,
-    pub recipe_id: Uuid,
+    pub id: String,
+    pub recipe_id: String,
     pub step_order: i32,
     pub instruction: String,
     pub duration_minutes: Option<i32>,
