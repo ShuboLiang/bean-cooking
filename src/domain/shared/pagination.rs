@@ -8,6 +8,7 @@ const MAX_PAGE_SIZE: u64 = 100;
 
 /// 分页请求参数
 #[derive(Debug, Clone, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct PaginationParams {
     /// 页码，从 1 开始，默认 1
     #[serde(default = "default_page")]

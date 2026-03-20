@@ -1,6 +1,5 @@
 use axum::{
     extract::{Path, Query, State},
-    http::StatusCode,
     Json,
 };
 use serde::{Deserialize, Serialize};
@@ -20,6 +19,7 @@ use crate::domain::ingredient::{
 use crate::domain::shared::pagination::{PaginatedResponse, PaginationParams};
 use crate::infrastructure::http::auth_middleware::AuthenticatedUserId;
 use crate::infrastructure::http::error::ApiError;
+use crate::infrastructure::http::response::ApiResponse;
 use crate::infrastructure::persistence::{IngredientRepositoryImpl, PantryRepositoryImpl};
 
 /// 食材响应 DTO
@@ -115,8 +115,17 @@ pub struct ToggleVisibilityRequest {
     pub is_public: bool,
 }
 
+fn default_page() -> u64 {
+    1
+}
+
+fn default_page_size() -> u64 {
+    20
+}
+
 /// 搜索食材查询参数
-#[derive(Debug, Deserialize, IntoParams, ToSchema)]
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct SearchIngredientsQuery {
     /// 搜索关键词
     pub name: String,
@@ -127,7 +136,8 @@ pub struct SearchIngredientsQuery {
 }
 
 /// 食材列表查询参数
-#[derive(Debug, Deserialize, ToSchema, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ListIngredientsQuery {
     /// 页码，从 1 开始
     pub page: Option<u64>,
@@ -171,7 +181,7 @@ impl<R: IngredientRepository + Clone> IngredientHandler<R> {
     path = "/api/ingredients",
     request_body = CreateIngredientRequest,
     responses(
-        (status = 200, description = "创建成功", body = IngredientResponse),
+        (status = 200, description = "创建成功", body = ApiResponse<IngredientResponse>),
         (status = 400, description = "请求参数错误"),
         (status = 401, description = "未认证")
     ),
@@ -184,7 +194,7 @@ pub async fn create_ingredient(
     AuthenticatedUserId(user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Json(req): Json<CreateIngredientRequest>,
-) -> Result<Json<IngredientResponse>, ApiError> {
+) -> Result<ApiResponse<IngredientResponse>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
@@ -197,7 +207,7 @@ pub async fn create_ingredient(
     };
 
     let (ingredient, _event) = handler.create_use_case.execute(cmd).await?;
-    Ok(Json(ingredient.into()))
+    Ok(ApiResponse::ok(ingredient.into()))
 }
 
 /// 更新食材
@@ -209,7 +219,7 @@ pub async fn create_ingredient(
     ),
     request_body = UpdateIngredientRequest,
     responses(
-        (status = 200, description = "更新成功", body = IngredientResponse),
+        (status = 200, description = "更新成功", body = ApiResponse<IngredientResponse>),
         (status = 400, description = "请求参数错误"),
         (status = 401, description = "未认证"),
         (status = 404, description = "食材不存在")
@@ -224,7 +234,7 @@ pub async fn update_ingredient(
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Path(id): Path<Uuid>,
     Json(req): Json<UpdateIngredientRequest>,
-) -> Result<Json<IngredientResponse>, ApiError> {
+) -> Result<ApiResponse<IngredientResponse>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
@@ -238,7 +248,7 @@ pub async fn update_ingredient(
     };
 
     let (ingredient, _event) = handler.update_use_case.execute(cmd).await?;
-    Ok(Json(ingredient.into()))
+    Ok(ApiResponse::ok(ingredient.into()))
 }
 
 /// 删除食材
@@ -249,7 +259,7 @@ pub async fn update_ingredient(
         ("id" = Uuid, Path, description = "食材ID")
     ),
     responses(
-        (status = 204, description = "删除成功"),
+        (status = 200, description = "删除成功"),
         (status = 401, description = "未认证"),
         (status = 404, description = "食材不存在")
     ),
@@ -262,7 +272,7 @@ pub async fn delete_ingredient(
     AuthenticatedUserId(user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Path(id): Path<Uuid>,
-) -> Result<StatusCode, ApiError> {
+) -> Result<ApiResponse<()>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
@@ -272,7 +282,7 @@ pub async fn delete_ingredient(
     };
 
     handler.delete_use_case.execute(cmd).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(ApiResponse::with_message((), "删除成功"))
 }
 
 /// 切换食材可见性
@@ -284,7 +294,7 @@ pub async fn delete_ingredient(
     ),
     request_body = ToggleVisibilityRequest,
     responses(
-        (status = 200, description = "切换成功", body = IngredientResponse),
+        (status = 200, description = "切换成功", body = ApiResponse<IngredientResponse>),
         (status = 401, description = "未认证"),
         (status = 404, description = "食材不存在")
     ),
@@ -298,7 +308,7 @@ pub async fn toggle_visibility(
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Path(id): Path<Uuid>,
     Json(req): Json<ToggleVisibilityRequest>,
-) -> Result<Json<IngredientResponse>, ApiError> {
+) -> Result<ApiResponse<IngredientResponse>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
@@ -309,7 +319,7 @@ pub async fn toggle_visibility(
     };
 
     let (ingredient, _event) = handler.toggle_visibility_use_case.execute(cmd).await?;
-    Ok(Json(ingredient.into()))
+    Ok(ApiResponse::ok(ingredient.into()))
 }
 
 /// 获取单个食材
@@ -320,7 +330,7 @@ pub async fn toggle_visibility(
         ("id" = Uuid, Path, description = "食材ID")
     ),
     responses(
-        (status = 200, description = "获取成功", body = IngredientResponse),
+        (status = 200, description = "获取成功", body = ApiResponse<IngredientResponse>),
         (status = 401, description = "未认证"),
         (status = 403, description = "无权限"),
         (status = 404, description = "食材不存在")
@@ -334,7 +344,7 @@ pub async fn get_ingredient(
     AuthenticatedUserId(user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Path(id): Path<Uuid>,
-) -> Result<Json<IngredientResponse>, ApiError> {
+) -> Result<ApiResponse<IngredientResponse>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
@@ -351,7 +361,7 @@ pub async fn get_ingredient(
         ));
     }
 
-    Ok(Json(ingredient.into()))
+    Ok(ApiResponse::ok(ingredient.into()))
 }
 
 /// 获取食材列表
@@ -362,7 +372,7 @@ pub async fn get_ingredient(
         ListIngredientsQuery
     ),
     responses(
-        (status = 200, description = "获取成功", body = PaginatedResponse<IngredientResponse>),
+        (status = 200, description = "获取成功", body = ApiResponse<PaginatedResponse<IngredientResponse>>),
         (status = 401, description = "未认证")
     ),
     security(
@@ -374,7 +384,7 @@ pub async fn list_ingredients(
     AuthenticatedUserId(user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Query(query): Query<ListIngredientsQuery>,
-) -> Result<Json<PaginatedResponse<IngredientResponse>>, ApiError> {
+) -> Result<ApiResponse<PaginatedResponse<IngredientResponse>>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
@@ -396,7 +406,7 @@ pub async fn list_ingredients(
             .await?
     };
 
-    Ok(Json(PaginatedResponse::new(
+    Ok(ApiResponse::ok(PaginatedResponse::new(
         ingredients.into_iter().map(Into::into).collect(),
         total,
         &pagination,
@@ -409,7 +419,7 @@ pub async fn list_ingredients(
     path = "/api/ingredients/mine",
     params(PaginationParams),
     responses(
-        (status = 200, description = "获取成功", body = PaginatedResponse<IngredientResponse>),
+        (status = 200, description = "获取成功", body = ApiResponse<PaginatedResponse<IngredientResponse>>),
         (status = 401, description = "未认证")
     ),
     security(("bearer_auth" = [])),
@@ -419,7 +429,7 @@ pub async fn list_my_ingredients(
     AuthenticatedUserId(user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Query(pagination): Query<PaginationParams>,
-) -> Result<Json<PaginatedResponse<IngredientResponse>>, ApiError> {
+) -> Result<ApiResponse<PaginatedResponse<IngredientResponse>>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
@@ -429,7 +439,7 @@ pub async fn list_my_ingredients(
         .find_by_creator(user_id, &pagination)
         .await?;
 
-    Ok(Json(PaginatedResponse::new(
+    Ok(ApiResponse::ok(PaginatedResponse::new(
         ingredients.into_iter().map(Into::into).collect(),
         total,
         &pagination,
@@ -442,7 +452,7 @@ pub async fn list_my_ingredients(
     path = "/api/ingredients/public",
     params(PaginationParams),
     responses(
-        (status = 200, description = "获取成功", body = PaginatedResponse<IngredientResponse>),
+        (status = 200, description = "获取成功", body = ApiResponse<PaginatedResponse<IngredientResponse>>),
         (status = 401, description = "未认证")
     ),
     security(("bearer_auth" = [])),
@@ -452,11 +462,11 @@ pub async fn list_public_ingredients(
     AuthenticatedUserId(_user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Query(pagination): Query<PaginationParams>,
-) -> Result<Json<PaginatedResponse<IngredientResponse>>, ApiError> {
+) -> Result<ApiResponse<PaginatedResponse<IngredientResponse>>, ApiError> {
     let pagination = pagination.normalized();
     let (ingredients, total) = handler.repository.find_public(&pagination).await?;
 
-    Ok(Json(PaginatedResponse::new(
+    Ok(ApiResponse::ok(PaginatedResponse::new(
         ingredients.into_iter().map(Into::into).collect(),
         total,
         &pagination,
@@ -469,7 +479,7 @@ pub async fn list_public_ingredients(
     path = "/api/ingredients/search",
     params(SearchIngredientsQuery),
     responses(
-        (status = 200, description = "获取成功", body = PaginatedResponse<IngredientResponse>),
+        (status = 200, description = "获取成功", body = ApiResponse<PaginatedResponse<IngredientResponse>>),
         (status = 401, description = "未认证")
     ),
     security(("bearer_auth" = [])),
@@ -479,7 +489,7 @@ pub async fn search_ingredients(
     AuthenticatedUserId(user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Query(query): Query<SearchIngredientsQuery>,
-) -> Result<Json<PaginatedResponse<IngredientResponse>>, ApiError> {
+) -> Result<ApiResponse<PaginatedResponse<IngredientResponse>>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
@@ -494,7 +504,7 @@ pub async fn search_ingredients(
         .search_by_name(&query.name, user_id, &pagination)
         .await?;
 
-    Ok(Json(PaginatedResponse::new(
+    Ok(ApiResponse::ok(PaginatedResponse::new(
         ingredients.into_iter().map(Into::into).collect(),
         total,
         &pagination,
@@ -529,7 +539,7 @@ pub struct QuickCreateAndAddToPantryResponse {
     path = "/api/ingredients/quick-add",
     request_body = QuickCreateAndAddToPantryRequest,
     responses(
-        (status = 200, description = "创建成功", body = QuickCreateAndAddToPantryResponse),
+        (status = 200, description = "创建成功", body = ApiResponse<QuickCreateAndAddToPantryResponse>),
         (status = 400, description = "请求参数错误"),
         (status = 401, description = "未认证")
     ),
@@ -540,7 +550,7 @@ pub async fn quick_create_add_pantry(
     AuthenticatedUserId(user_id_str): AuthenticatedUserId,
     State(handler): State<Arc<IngredientHandler<IngredientRepositoryImpl>>>,
     Json(req): Json<QuickCreateAndAddToPantryRequest>,
-) -> Result<Json<QuickCreateAndAddToPantryResponse>, ApiError> {
+) -> Result<ApiResponse<QuickCreateAndAddToPantryResponse>, ApiError> {
     let user_id = Uuid::parse_str(&user_id_str)
         .map_err(|_| ApiError::BadRequest("Invalid user ID format".to_string()))?;
 
@@ -558,7 +568,7 @@ pub async fn quick_create_add_pantry(
     );
     let (ingredient, pantry_item, _event) = use_case.execute(cmd).await?;
 
-    Ok(Json(QuickCreateAndAddToPantryResponse {
+    Ok(ApiResponse::ok(QuickCreateAndAddToPantryResponse {
         ingredient: ingredient.into(),
         pantry_item: pantry_item.into(),
     }))

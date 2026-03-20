@@ -44,17 +44,18 @@ impl From<DomainError> for ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let (status, message) = match self {
-            ApiError::BadRequest(msg) => (StatusCode::BAD_REQUEST, msg),
-            ApiError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, msg),
-            ApiError::Forbidden(msg) => (StatusCode::FORBIDDEN, msg),
-            ApiError::NotFound(msg) => (StatusCode::NOT_FOUND, msg),
-            ApiError::Conflict(msg) => (StatusCode::CONFLICT, msg),
-            ApiError::InternalError(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg),
+        let (status, code, message) = match self {
+            ApiError::BadRequest(msg) => (StatusCode::BAD_REQUEST, 400, msg),
+            ApiError::Unauthorized(msg) => (StatusCode::UNAUTHORIZED, 401, msg),
+            ApiError::Forbidden(msg) => (StatusCode::FORBIDDEN, 403, msg),
+            ApiError::NotFound(msg) => (StatusCode::NOT_FOUND, 404, msg),
+            ApiError::Conflict(msg) => (StatusCode::CONFLICT, 409, msg),
+            ApiError::InternalError(msg) => (StatusCode::INTERNAL_SERVER_ERROR, 500, msg),
         };
 
         let body = Json(serde_json::json!({
-            "error": message
+            "code": code,
+            "message": message,
         }));
 
         (status, body).into_response()

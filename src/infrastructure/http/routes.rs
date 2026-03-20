@@ -41,10 +41,12 @@ use crate::infrastructure::config::JwtConfig;
 use crate::infrastructure::crypto::BcryptJwtAdapter;
 use crate::infrastructure::http::ingredient_handler::{
     CreateIngredientRequest, UpdateIngredientRequest, ToggleVisibilityRequest,
-    ListIngredientsQuery, SearchIngredientsQuery,
     IngredientResponse, PantryItemResponse,
+    QuickCreateAndAddToPantryResponse,
 };
+use crate::domain::shared::pagination::PaginatedResponse;
 use crate::infrastructure::http::error::ApiError;
+use crate::infrastructure::http::response::{ApiResponse, ErrorResponse};
 use crate::domain::shared::pagination::PaginationParams;
 
 /// JWT Bearer 认证安全配置
@@ -99,8 +101,13 @@ impl utoipa::Modify for SecurityAddon {
             UserResponse,
             crate::infrastructure::http::ingredient_handler::QuickCreateAndAddToPantryRequest,
             crate::infrastructure::http::ingredient_handler::QuickCreateAndAddToPantryResponse,
-            ListIngredientsQuery,
-            SearchIngredientsQuery,
+            ApiResponse<IngredientResponse>,
+            ApiResponse<UserResponse>,
+            ApiResponse<RegisterUserResponse>,
+            ApiResponse<LoginUserResponse>,
+            ApiResponse<PaginatedResponse<IngredientResponse>>,
+            ApiResponse<QuickCreateAndAddToPantryResponse>,
+            ErrorResponse,
         )
     ),
     modifiers(&SecurityAddon),

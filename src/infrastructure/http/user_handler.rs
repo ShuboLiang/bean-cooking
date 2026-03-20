@@ -12,6 +12,7 @@ use crate::application::user::{
 use crate::domain::user::services::{PasswordHasher, TokenGenerator};
 use crate::domain::user::repository::UserRepository;
 use crate::infrastructure::http::error::ApiError;
+use crate::infrastructure::http::response::ApiResponse;
 use crate::infrastructure::persistence::UserRepositoryImpl;
 
 /// 注册用户请求
@@ -98,7 +99,7 @@ impl<R: UserRepository + Clone, H: PasswordHasher + Clone, T: TokenGenerator + C
     path = "/api/auth/register",
     request_body = RegisterUserRequest,
     responses(
-        (status = 200, description = "注册成功", body = RegisterUserResponse),
+        (status = 200, description = "注册成功", body = ApiResponse<RegisterUserResponse>),
         (status = 400, description = "请求参数错误"),
         (status = 409, description = "邮箱或用户名已被使用")
     ),
@@ -107,7 +108,7 @@ impl<R: UserRepository + Clone, H: PasswordHasher + Clone, T: TokenGenerator + C
 pub async fn register_user(
     State(handler): State<Arc<UserHandler<UserRepositoryImpl, crate::infrastructure::crypto::BcryptJwtAdapter, crate::infrastructure::crypto::BcryptJwtAdapter>>>,
     Json(req): Json<RegisterUserRequest>,
-) -> Result<Json<RegisterUserResponse>, ApiError> {
+) -> Result<ApiResponse<RegisterUserResponse>, ApiError> {
     let cmd = RegisterUserCommand {
         email: req.email,
         username: req.username,
@@ -116,7 +117,7 @@ pub async fn register_user(
 
     let (user, _event) = handler.register_use_case.execute(cmd).await?;
 
-    Ok(Json(RegisterUserResponse {
+    Ok(ApiResponse::ok(RegisterUserResponse {
         user: user.into(),
     }))
 }
@@ -127,7 +128,7 @@ pub async fn register_user(
     path = "/api/auth/login",
     request_body = LoginUserRequest,
     responses(
-        (status = 200, description = "登录成功", body = LoginUserResponse),
+        (status = 200, description = "登录成功", body = ApiResponse<LoginUserResponse>),
         (status = 400, description = "请求参数错误"),
         (status = 401, description = "邮箱或密码错误")
     ),
@@ -136,7 +137,7 @@ pub async fn register_user(
 pub async fn login_user(
     State(handler): State<Arc<UserHandler<UserRepositoryImpl, crate::infrastructure::crypto::BcryptJwtAdapter, crate::infrastructure::crypto::BcryptJwtAdapter>>>,
     Json(req): Json<LoginUserRequest>,
-) -> Result<Json<LoginUserResponse>, ApiError> {
+) -> Result<ApiResponse<LoginUserResponse>, ApiError> {
     let cmd = LoginUserCommand {
         email: req.email,
         password: req.password,
@@ -144,7 +145,7 @@ pub async fn login_user(
 
     let (user, token) = handler.login_use_case.execute(cmd).await?;
 
-    Ok(Json(LoginUserResponse {
+    Ok(ApiResponse::ok(LoginUserResponse {
         token,
         user: user.into(),
     }))
